@@ -191,21 +191,21 @@ namespace MedicalStore.BLL.Services
                     }
                 }
 
-                // Reverse the remaining payable this purchase contributed
-                if (supplier != null)
-                    supplier.Balance -= purchase.DueAmount;
+                // The "Paid at purchase" history row created with this purchase goes with it.
+                var payRow = db.SupplierPayments
+                    .Where(sp => sp.SupplierId == purchase.SupplierId
+                                 && sp.Notes == "Paid at purchase"
+                                 && sp.Date == purchase.Date)
+                    .FirstOrDefault();
+                decimal paidAtPurchase = payRow?.Amount ?? 0m;
+                if (payRow != null) db.SupplierPayments.Remove(payRow);
 
-                // Remove the "Paid at purchase" history row (if any) created for this purchase
-                if (purchase.PaidAmount > 0)
-                {
-                    var payRow = db.SupplierPayments
-                        .Where(sp => sp.SupplierId == purchase.SupplierId
-                                     && sp.Amount == purchase.PaidAmount
-                                     && sp.Notes == "Paid at purchase"
-                                     && sp.Date == purchase.Date)
-                        .FirstOrDefault();
-                    if (payRow != null) db.SupplierPayments.Remove(payRow);
-                }
+                // Reverse what this purchase put on the supplier's account: the goods received
+                // (Paid + Due) less what was paid on the spot. Payments made later against it
+                // stay on record, so they become an advance with the supplier. (Reversing only
+                // DueAmount wiped those later payments from the balance.)
+                if (supplier != null)
+                    supplier.Balance -= purchase.PaidAmount + purchase.DueAmount - paidAtPurchase;
 
                 db.PurchaseItems.RemoveRange(purchase.Items);
                 db.Purchases.Remove(purchase);

@@ -47,7 +47,7 @@
                 <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Content="Back to POS" Style="{StaticResource PrimaryButton}"
                             Background="{StaticResource BgSidebarBrush}"
-                            Margin="0,0,20,0" Click="BackToPos_Click" Height="38"/>
+                            Margin="0,0,20,0" Click="BackToPos_Click" Height="38" Padding="16,0"/>
 
                     <StackPanel Margin="0,0,16,0">
                         <TextBlock Text="Search Invoice No." FontSize="11" FontWeight="SemiBold"
@@ -57,7 +57,7 @@
                                       DisplayMemberPath="InvoiceNo" SelectedValuePath="InvoiceNo"
                                       IsEditable="True" Style="{StaticResource ModernComboBox}"/>
                             <Button Content="Find Invoice" Style="{StaticResource PrimaryButton}"
-                                    Margin="8,0,0,0" Height="38" Click="FindInvoice_Click"/>
+                                    Margin="8,0,0,0" Height="38" Padding="16,0" Click="FindInvoice_Click"/>
                         </StackPanel>
                     </StackPanel>
 
@@ -89,25 +89,17 @@
                             <TextBlock Text="Check items and enter return quantities"
                                        FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0"/>
                         </StackPanel>
-                        <DataGrid x:Name="dgInvoiceItems" Style="{StaticResource ModernDataGrid}"
+                        <DataGrid x:Name="dgInvoiceItems" Style="{StaticResource CompactDataGrid}"
                                   AutoGenerateColumns="False" CanUserAddRows="False" MinHeight="160"
-                                  RowHeight="40"
+                                  RowHeight="44"
                                   ScrollViewer.HorizontalScrollBarVisibility="Auto"
                                   ScrollViewer.VerticalScrollBarVisibility="Auto">
-                            <!-- Explicit CellStyle so every cell has consistent vertical padding -->
-                            <DataGrid.CellStyle>
-                                <Style TargetType="DataGridCell">
-                                    <Setter Property="VerticalAlignment" Value="Center"/>
-                                    <Setter Property="VerticalContentAlignment" Value="Center"/>
-                                    <Setter Property="Padding" Value="4,0"/>
-                                </Style>
-                            </DataGrid.CellStyle>
                             <DataGrid.Columns>
-                                <!-- Checkbox column: 56px, explicit centred cell -->
-                                <DataGridTemplateColumn Width="Auto"> 
+                                <!-- Checkbox column -->
+                                <DataGridTemplateColumn Width="56"> 
                                     <DataGridTemplateColumn.HeaderTemplate>
                                         <DataTemplate>
-                                            <TextBlock Text="Se" FontSize="12" FontWeight="Bold"
+                                            <TextBlock Text="Select" FontSize="12" FontWeight="Bold"
                                                        HorizontalAlignment="Center" VerticalAlignment="Center"
                                                        Foreground="{StaticResource PrimaryBrush}"/>
                                         </DataTemplate>
@@ -120,9 +112,16 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="Product"     Binding="{Binding ProductName}"                  Width="Auto"    IsReadOnly="True"/>
-                                <DataGridTextColumn Header="Available"   Binding="{Binding SoldQty}"                     Width="Auto"    IsReadOnly="True"/>
-                                <DataGridTemplateColumn Header="Return Qty" Width="Auto"> 
+                                <DataGridTextColumn Header="Product"     Binding="{Binding ProductName}"                  Width="*" MinWidth="100" IsReadOnly="True">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="TextWrapping" Value="Wrap"/>
+                                            <Setter Property="VerticalAlignment" Value="Center"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="Available"   Binding="{Binding SoldQty}"                     Width="78"      IsReadOnly="True"/>
+                                <DataGridTemplateColumn Header="Return Qty" Width="88"> 
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBox Text="{Binding ReturnQty, UpdateSourceTrigger=PropertyChanged}"
@@ -130,7 +129,7 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="Unit Price"  Binding="{Binding UnitPrice, Converter={StaticResource CurrencyConverter}}" Width="Auto"  IsReadOnly="True"/>
+                                <DataGridTextColumn Header="Unit Price"  Binding="{Binding UnitPrice, Converter={StaticResource CurrencyConverter}}" Width="90"  IsReadOnly="True"/>
                             </DataGrid.Columns>
                         </DataGrid>
 
@@ -217,13 +216,20 @@
                                 </Border>
                             </Popup>
                         </Grid>
-                        <DataGrid x:Name="dgReplacement" Style="{StaticResource ModernDataGrid}"
+                        <DataGrid x:Name="dgReplacement" Style="{StaticResource CompactDataGrid}"
                                   AutoGenerateColumns="False" CanUserAddRows="False" MinHeight="160"
                                   ScrollViewer.HorizontalScrollBarVisibility="Auto"
                                   ScrollViewer.VerticalScrollBarVisibility="Auto">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Product"    Binding="{Binding ProductName}"                    Width="Auto"    IsReadOnly="True"/>
-                                <DataGridTemplateColumn Header="Qty"    Width="Auto">
+                                <DataGridTextColumn Header="Product"    Binding="{Binding ProductName}"                    Width="*" MinWidth="100" IsReadOnly="True">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="TextWrapping" Value="Wrap"/>
+                                            <Setter Property="VerticalAlignment" Value="Center"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTemplateColumn Header="Qty"    Width="100">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -239,8 +245,8 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="Unit Price" Binding="{Binding UnitPrice, Converter={StaticResource CurrencyConverter}}" Width="Auto" />
-                                <DataGridTextColumn Header="Total"      Binding="{Binding Total,     Converter={StaticResource CurrencyConverter}}" Width="Auto"  IsReadOnly="True"/>
+                                <DataGridTextColumn Header="Unit Price" Binding="{Binding UnitPrice, Converter={StaticResource CurrencyConverter}}" Width="88" />
+                                <DataGridTextColumn Header="Total"      Binding="{Binding Total,     Converter={StaticResource CurrencyConverter}}" Width="88"  IsReadOnly="True"/>
                                 <!-- Delete button: explicit 30x30 red circle, always visible -->
                                 <DataGridTemplateColumn Width="Auto">
                                     <DataGridTemplateColumn.CellTemplate>
@@ -299,12 +305,16 @@
                                        HorizontalAlignment="Right" FontSize="13" FontWeight="SemiBold"
                                        Foreground="#43A047"/>
                         </Grid>
+                        <TextBlock x:Name="lblReturnedTax" Visibility="Collapsed" HorizontalAlignment="Right"
+                                   FontSize="11" Margin="0,-3,0,5" Foreground="{StaticResource TextSecondaryBrush}"/>
                         <Grid Margin="0,0,0,5">
                             <TextBlock Text="Replacement Value:" FontSize="13"/>
                             <TextBlock x:Name="lblReplacementTotal" Text="Rs 0.00"
                                        HorizontalAlignment="Right" FontSize="13" FontWeight="SemiBold"
                                        Foreground="#1A73E8"/>
                         </Grid>
+                        <TextBlock x:Name="lblReplacementTax" Visibility="Collapsed" HorizontalAlignment="Right"
+                                   FontSize="11" Margin="0,-3,0,5" Foreground="{StaticResource TextSecondaryBrush}"/>
                         <Grid Margin="0,0,0,4">
                             <TextBlock Text="Net Difference (Rep Ret):" FontSize="11"
                                        FontStyle="Italic" Foreground="{StaticResource TextSecondaryBrush}"/>

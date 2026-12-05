@@ -49,7 +49,7 @@
                     <TextBox x:Name="txtMachineId" Grid.Column="0" IsReadOnly="True" FontSize="14" FontWeight="Bold"
                              Style="{StaticResource ModernTextBox}" Foreground="{StaticResource PrimaryBrush}"/>
                     <Button x:Name="btnCopyId" Grid.Column="1" Content="Copy" Style="{StaticResource AccentButton}"
-                            Height="38" Width="70" Margin="8,0,0,0" Click="CopyId_Click"/>
+                            Height="38" Padding="8,0" Width="70" Margin="8,0,0,0" Click="CopyId_Click"/>
                 </Grid>
 
                 <TextBlock Text="License Key" FontSize="12" FontWeight="SemiBold"
@@ -64,9 +64,9 @@
 
                 <Grid Margin="0,10,0,0">
                     <Button x:Name="btnContinue" Content="Continue Trial" Style="{StaticResource AccentButton}"
-                            Height="36" HorizontalAlignment="Left" Width="150" Click="Continue_Click"/>
+                            Height="36" Padding="12,0" HorizontalAlignment="Left" Width="150" Click="Continue_Click"/>
                     <Button x:Name="btnExit" Content="Exit" Style="{StaticResource DangerButton}"
-                            Height="36" HorizontalAlignment="Right" Width="150" Click="Exit_Click"/>
+                            Height="36" Padding="12,0" HorizontalAlignment="Right" Width="150" Click="Exit_Click"/>
                 </Grid>
 
                 <TextBlock x:Name="lblBranding" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"

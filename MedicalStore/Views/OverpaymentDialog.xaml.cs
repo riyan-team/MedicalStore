@@ -28,12 +28,15 @@ namespace MedicalStore.Views
         private static readonly SolidColorBrush _inactive      = new(Color.FromRgb(208, 208, 208));
 
         // Constructor
+        private readonly decimal _excessAmount;
+
         public OverpaymentDialog(decimal billTotal, decimal amountReceived, decimal excessAmount, bool isWalkInCustomer = false)
         {
             InitializeComponent();
 
             lblBillTotal.Text = $"{(billTotal).FormatRs()}";
             lblReceived.Text  = $"{(amountReceived).FormatRs()}";
+            _excessAmount     = excessAmount;
             lblExcess.Text    = $"{(excessAmount).FormatRs()}";
             
             if (txtReturnAmount != null)
@@ -176,6 +179,7 @@ namespace MedicalStore.Views
             else if (_adjustSelected)
             {
                 SelectedAction = OverpaymentAction.AdjustSale;
+                ReturnedAmount = _excessAmount;   // the amount the sale is adjusted by (was left at 0)
             }
 
             DialogResult = true;

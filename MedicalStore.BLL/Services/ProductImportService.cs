@@ -261,8 +261,8 @@ namespace MedicalStore.BLL.Services
                     // Purchase price
                     decimal purchasePrice = GetCellDecimal(ws, row, colMap, "PurchasePrice");
                     // If PurchasePrice blank and pack price exists, use UnitPrice as purchase price (like dialog)
-                    if (purchasePrice <= 0 && packPrice > 0 && unitsPerPack > 0)
-                        purchasePrice = packPrice / unitsPerPack;
+                    // A blank cost stays 0 until the first purchase sets it. It used to copy the
+                    // SELLING price (Pack Price / units), so every imported item showed no profit.
 
                     // Handle category
                     string categoryName = GetCellString(ws, row, colMap, "Category");

@@ -52,6 +52,9 @@ namespace MedicalStore.Views
         private readonly ProductService _productService = new();
         private readonly ReturnService _returnService = new();
         private readonly CustomerService _customerService = new();
+        private readonly SaleService _saleService = new();
+        private string? _taxInvoiceText;
+        private Sale? _taxInvoice;
         private Product? _selectedProduct;
         private ObservableCollection<ManualRefundItemVM> _refundItems = new();
         private ObservableCollection<ReplacementItemVM> _replacementItems = new();
@@ -387,12 +390,47 @@ namespace MedicalStore.Views
 
         private void txtPaidByCustomer_TextChanged(object sender, TextChangedEventArgs e) { }
 
+        /// <summary>The bill typed in "Original Invoice No.", if it exists (its tax rate is what comes back).</summary>
+        private Sale? TaxInvoice()
+        {
+            string no = txtOriginalInvoice?.Text.Trim() ?? "";
+            if (no != _taxInvoiceText)
+            {
+                _taxInvoiceText = no;
+                var s = no.Length == 0 ? null : _saleService.GetByInvoiceNo(no);
+                _taxInvoice = s != null && !s.InvoiceNo.StartsWith("DRET-") ? s : null;
+            }
+            return _taxInvoice;
+        }
+
+        /// <summary>Refund and replacement values with tax, worked out exactly as ReturnService saves them.</summary>
+        private (decimal Returned, decimal Replacement, decimal ReturnedTax, decimal ReplacementTax, decimal ReturnRate, decimal ReplaceRate) Figures()
+        {
+            decimal returned    = _refundItems.Sum(i => i.NetRefund);
+            decimal replacement = _replacementItems.Sum(i => i.Total);
+            var tax = ReturnService.DirectReturnTax(TaxInvoice(), returned, replacement);
+            return (returned + tax.ReturnedTax, replacement + tax.ReplacementTax,
+                    tax.ReturnedTax, tax.ReplacementTax, tax.ReturnRate, tax.ReplaceRate);
+        }
+
+        private static void ShowTax(TextBlock? label, decimal tax, decimal rate, string what)
+        {
+            if (label == null) return;
+            label.Visibility = tax != 0 ? Visibility.Visible : Visibility.Collapsed;
+            label.Text = $"incl. tax {rate:0.##}% {what}: {tax.FormatRs()}";
+        }
+
+        private void txtOriginalInvoice_TextChanged(object sender, TextChangedEventArgs e) => UpdateTotals();
+
         private void UpdateTotals()
         {
             if (lblGrossRefund == null) return;
 
-            decimal retValue = _refundItems.Sum(i => i.NetRefund);
-            decimal repValue = _replacementItems.Sum(i => i.Total);
+            var fig = Figures();
+            decimal retValue = fig.Returned;
+            decimal repValue = fig.Replacement;
+            ShowTax(lblReturnedTax, fig.ReturnedTax, fig.ReturnRate, "given back");
+            ShowTax(lblReplacementTax, fig.ReplacementTax, fig.ReplaceRate, "charged");
             decimal netReturnDiff = repValue - retValue;
             decimal existingDue = 0;
 
@@ -505,8 +543,9 @@ namespace MedicalStore.Views
 
             int customerId = (int)cmbCustomer.SelectedValue;
 
-            decimal retValue = _refundItems.Sum(i => i.NetRefund);
-            decimal repValue = _replacementItems.Sum(i => i.Total);
+            var fig = Figures();
+            decimal retValue = fig.Returned;   // with tax
+            decimal repValue = fig.Replacement;
             decimal netReturnDiff = repValue - retValue;
             decimal existingDue = (cmbCustomer.SelectedItem as Customer)?.Balance ?? 0;
             decimal totalPayable = existingDue + netReturnDiff;
@@ -619,7 +658,9 @@ namespace MedicalStore.Views
                 $"{replacementLines}\n\n" +
                 $"\n" +
                 $"Gross Refund    : Rs {retValue:N2}\n" +
+                (fig.ReturnedTax != 0 ? $"  incl. tax {fig.ReturnRate:0.##}% : Rs {fig.ReturnedTax:N2}\n" : "") +
                 $"Replacement Val : Rs {repValue:N2}\n" +
+                (fig.ReplacementTax != 0 ? $"  incl. tax {fig.ReplaceRate:0.##}% : Rs {fig.ReplacementTax:N2}\n" : "") +
                 $"Net Difference  : Rs {netReturnDiff:N2}\n" +
                 $"Existing Due    : Rs {existingDue:N2}\n" +
                 $"Total Payable   : Rs {totalPayable:N2}\n" +

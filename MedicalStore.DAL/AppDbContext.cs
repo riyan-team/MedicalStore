@@ -158,6 +158,8 @@ namespace MedicalStore.DAL
             try { Database.ExecuteSqlRaw("ALTER TABLE SaleItems ADD COLUMN PurchasePrice TEXT NOT NULL DEFAULT '0';"); } catch { }
             try { Database.ExecuteSqlRaw("ALTER TABLE Returns ADD COLUMN ReturnType TEXT NOT NULL DEFAULT 'Refund';"); } catch { }
             try { Database.ExecuteSqlRaw("ALTER TABLE Returns ADD COLUMN ReplaceAmount TEXT NOT NULL DEFAULT '0';"); } catch { }
+            try { Database.ExecuteSqlRaw("ALTER TABLE Returns ADD COLUMN Tax TEXT NOT NULL DEFAULT '0';"); } catch { }
+            try { Database.ExecuteSqlRaw("ALTER TABLE Returns ADD COLUMN ReplaceTax TEXT NOT NULL DEFAULT '0';"); } catch { }
             
             // New tables
             try { Database.ExecuteSqlRaw("CREATE TABLE IF NOT EXISTS ReplacementItems (Id INTEGER PRIMARY KEY AUTOINCREMENT, ReturnId INTEGER NOT NULL, ProductId INTEGER NOT NULL, Quantity INTEGER NOT NULL, UnitPrice TEXT NOT NULL, Total TEXT NOT NULL, FOREIGN KEY(ReturnId) REFERENCES Returns(Id), FOREIGN KEY(ProductId) REFERENCES Products(Id));"); } catch { }
@@ -213,7 +215,9 @@ namespace MedicalStore.DAL
             try { Database.ExecuteSqlRaw("ALTER TABLE PurchaseItems ADD COLUMN ReceivedUnits INTEGER NOT NULL DEFAULT 0;"); } catch { }
             // Existing purchases were immediate/fully received
             try { Database.ExecuteSqlRaw("UPDATE Purchases SET Status = 'Received' WHERE Status IS NULL OR Status = '';"); } catch { }
-            try { Database.ExecuteSqlRaw("UPDATE PurchaseItems SET ReceivedUnits = TotalUnits WHERE ReceivedUnits = 0 AND TotalUnits > 0;"); } catch { }
+            // Only purchases that were received in full. This runs on every start, so it must never
+            // touch an open order: that marked every un-received order as received.
+            try { Database.ExecuteSqlRaw("UPDATE PurchaseItems SET ReceivedUnits = TotalUnits WHERE ReceivedUnits = 0 AND TotalUnits > 0 AND PurchaseId IN (SELECT Id FROM Purchases WHERE Status = 'Received');"); } catch { }
 
             // ── Audit log ────────────────────────────────────────────────────────
             try { Database.ExecuteSqlRaw("CREATE TABLE IF NOT EXISTS AuditLogs (Id INTEGER PRIMARY KEY AUTOINCREMENT, Date TEXT NOT NULL, UserId INTEGER NOT NULL DEFAULT 0, Username TEXT, Action TEXT, Entity TEXT, EntityId INTEGER NOT NULL DEFAULT 0, Details TEXT);"); } catch { }

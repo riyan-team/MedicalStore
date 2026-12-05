@@ -14,7 +14,7 @@ namespace MedicalStore.BLL.Services
             using var db = new AppDbContext();
             
             var sales = db.Sales.Where(s => s.Date >= from && s.Date <= to).Select(s => s.NetAmount).AsEnumerable().Sum();
-            var purchases = db.Purchases.Where(p => p.Date >= from && p.Date <= to).Select(p => p.TotalAmount).AsEnumerable().Sum();
+            var purchases = db.Purchases.Where(p => p.Date >= from && p.Date <= to).Select(p => new { p.PaidAmount, p.DueAmount }).AsEnumerable().Sum(p => p.PaidAmount + p.DueAmount);
             var refunds = db.Returns.Where(r => r.Date >= from && r.Date <= to).Select(r => r.RefundAmount).AsEnumerable().Sum();
             var discounts = db.Sales.Where(s => s.Date >= from && s.Date <= to).Select(s => s.Discount).AsEnumerable().Sum();
             

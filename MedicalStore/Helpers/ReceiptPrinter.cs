@@ -9,10 +9,18 @@ namespace MedicalStore.Helpers
 {
     public class ReceiptPrinter
     {
-        public void Print(Sale sale)
+        // Known only at the till, at the moment of the sale: the cash the customer handed over
+        // and what they owed before this bill. A reprint later does without them.
+        private decimal? _cashReceived, _previousBalance;
+
+        public void Print(Sale sale) => Print(sale, null, null);
+
+        public void Print(Sale sale, decimal? cashReceived, decimal? previousBalance)
         {
             try
             {
+                _cashReceived = cashReceived;
+                _previousBalance = previousBalance;
                 var doc = CreateReceipt(sale);
                 PrintDoc(doc, $"Receipt-{sale.InvoiceNo}");
             }
@@ -75,8 +83,10 @@ namespace MedicalStore.Helpers
             // Add Previous Balance and Total Outstanding
             if (sale.Customer != null && !sale.Customer.IsWalkIn)
             {
+                // Before-the-bill balance from the till when there is one. Working it out from
+                // this bill's PaidAmount went wrong whenever cash was put against old dues first.
                 decimal currentDue = sale.NetAmount - sale.PaidAmount;
-                decimal prevBalance = sale.Customer.Balance - currentDue;
+                decimal prevBalance = _previousBalance ?? (sale.Customer.Balance - currentDue);
                 
                 if (Math.Abs(prevBalance) > 0.01m)
                 {
@@ -88,7 +98,10 @@ namespace MedicalStore.Helpers
                 }
             }
 
-            totals.Inlines.Add(new Run($"{"Paid Amount:",-25} Rs {sale.PaidAmount,12:N2}\n"));
+            if (_cashReceived is decimal cash)
+                totals.Inlines.Add(new Run($"{"Cash Received:",-25} Rs {cash,12:N2}\n"));
+            else
+                totals.Inlines.Add(new Run($"{"Paid on this bill:",-25} Rs {sale.PaidAmount,12:N2}\n"));
             if (sale.ChangeAmount > 0)
                 totals.Inlines.Add(new Run($"{"Change:",-25} Rs {sale.ChangeAmount,12:N2}\n"));
             
@@ -126,8 +139,12 @@ namespace MedicalStore.Helpers
             totals.Inlines.Add(new Run(new string('-', 45) + "\n") { FontSize = 10 });
             
             totals.Inlines.Add(new Run($"{"Returned Total:",-25} Rs {ret.TotalAmount,12:N2}\n"));
+            if (ret.Tax != 0)
+                totals.Inlines.Add(new Run($"{"  incl. tax given back:",-25} Rs {ret.Tax,12:N2}\n") { FontSize = 10 });
             if (ret.ReplaceAmount > 0)
                 totals.Inlines.Add(new Run($"{"Replacement Total:",-25} Rs {ret.ReplaceAmount,12:N2}\n"));
+            if (ret.ReplaceTax != 0)
+                totals.Inlines.Add(new Run($"{"  incl. tax charged:",-25} Rs {ret.ReplaceTax,12:N2}\n") { FontSize = 10 });
             
             decimal netDiff = ret.ReplaceAmount - ret.TotalAmount;
             if (netDiff > 0)

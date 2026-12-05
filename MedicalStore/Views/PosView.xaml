@@ -1,49 +1,54 @@
 <Page x:Class="MedicalStore.Views.PosView"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-      Title="POS" Background="{StaticResource BgPrimaryBrush}">
+      Title="POS" Background="{StaticResource BgPrimaryBrush}"
+      PreviewKeyDown="Page_PreviewKeyDown" Loaded="Page_Loaded">
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*"/>
             <ColumnDefinition Width="360"/>
         </Grid.ColumnDefinitions>
 
-        <!-- LEFT: Products + Today Sales -->
+        <!-- LEFT: search + the bill (today's sales table removed: the bill gets the whole height) -->
         <Grid Grid.Column="0" Margin="0,0,14,0">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
-                <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
             <!-- Search Bar -->
-            <Border Grid.Row="0" Background="White" CornerRadius="12" Padding="16,12" Margin="0,0,0,10">
+            <Border Grid.Row="0" Background="White" CornerRadius="12" Padding="14,10" Margin="0,0,0,10">
                 <Border.Effect><DropShadowEffect ShadowDepth="1" BlurRadius="6" Opacity="0.06"/></Border.Effect>
-                <Grid>
+                <Grid x:Name="searchRow">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBox Grid.Column="0" x:Name="txtProductSearch" Style="{StaticResource ModernTextBox}"
-                                 TextChanged="txtProductSearch_TextChanged"
-                                 PreviewKeyDown="txtProductSearch_PreviewKeyDown"
-                                 Tag="Search medicine by name or barcode..." FontSize="15" Height="44"/>
-                        <!-- Search Results Popup -->
-                        <Popup x:Name="popupSearch" PlacementTarget="{Binding ElementName=txtProductSearch}"
-                               Placement="Bottom" StaysOpen="False"
-                               Width="{Binding ActualWidth, ElementName=txtProductSearch}">
-                            <Border Background="White" BorderBrush="{StaticResource BorderBrush}"
-                                    BorderThickness="1" CornerRadius="0,0,10,10" MaxHeight="320">
-                                <Border.Effect><DropShadowEffect ShadowDepth="3" BlurRadius="12" Opacity="0.12"/></Border.Effect>
-                                <ListBox x:Name="lstSearchResults"
-                                         PreviewMouseLeftButtonUp="ProductList_MouseUp"
-                                         PreviewKeyDown="ProductList_KeyDown"
-                                         FontSize="13" BorderThickness="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox Grid.Column="0" x:Name="txtProductSearch" Style="{StaticResource ModernTextBox}"
+                             TextChanged="txtProductSearch_TextChanged"
+                             PreviewKeyDown="txtProductSearch_PreviewKeyDown"
+                             Tag="Search medicine by name or barcode..." FontSize="15" Height="42"/>
+                    <Button Grid.Column="1" Content="Return / Refund" Style="{StaticResource DangerButton}"
+                            Click="QuickReturn_Click" Margin="8,0,0,0" Height="42" FontSize="12" Padding="12,0"/>
+                    <Button Grid.Column="2" Content="Replace" Style="{StaticResource AccentButton}"
+                            Click="QuickReturn_Click" Margin="8,0,0,0" Height="42" FontSize="12" Padding="12,0"/>
+                    <!-- Search Results Popup -->
+                    <Popup x:Name="popupSearch" PlacementTarget="{Binding ElementName=txtProductSearch}"
+                           Placement="Bottom" StaysOpen="False"
+                           Width="{Binding ActualWidth, ElementName=searchRow}">
+                        <Border Background="White" BorderBrush="{StaticResource BorderBrush}"
+                                BorderThickness="1" CornerRadius="0,0,10,10" MaxHeight="340">
+                            <Border.Effect><DropShadowEffect ShadowDepth="3" BlurRadius="12" Opacity="0.12"/></Border.Effect>
+                            <ListBox x:Name="lstSearchResults"
+                                     PreviewMouseLeftButtonUp="ProductList_MouseUp" Focusable="False"
+                                     PreviewKeyDown="ProductList_KeyDown"
+                                     FontSize="13" BorderThickness="0">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate>
                                             <Grid Margin="4,6">
@@ -63,10 +68,7 @@
                                                 </StackPanel>
                                                 <Border Grid.Column="1" CornerRadius="4" Padding="6,2" Margin="10,0,6,0"
                                                         Background="#E8F5E9" VerticalAlignment="Center">
-                                                    <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="#2E7D32">
-                                                        <Run Text="Rs "/>
-                                                        <Run Text="{Binding SalePrice, Converter={StaticResource RawCurrencyConverter}}"/>
-                                                    </TextBlock>
+                                                    <TextBlock FontSize="11.5" FontWeight="SemiBold" Foreground="#2E7D32" Text="{Binding PriceLabel}"/>
                                                 </Border>
                                                 <Border Grid.Column="2" CornerRadius="4" Padding="6,2"
                                                         VerticalAlignment="Center">
@@ -82,7 +84,7 @@
                                                     </Border.Style>
                                                     <TextBlock FontSize="11" FontWeight="SemiBold">
                                                         <Run Text="Stock: "/>
-                                                        <Run Text="{Binding Quantity}"/>
+                                                        <Run Text="{Binding StockUnits}"/>
                                                         <TextBlock.Style>
                                                             <Style TargetType="TextBlock">
                                                                 <Setter Property="Foreground" Value="#1565C0"/>
@@ -98,55 +100,127 @@
                                             </Grid>
                                         </DataTemplate>
                                     </ListBox.ItemTemplate>
-                                </ListBox>
-                            </Border>
-                        </Popup>
-                    </Grid>
-                    <WrapPanel Grid.Row="1" Margin="0,10,0,0">
-                        <Button Content="Return / Refund" Style="{StaticResource DangerButton}"
-                                Click="QuickReturn_Click" Margin="0,0,8,0" Height="34" FontSize="12" Padding="14,0"/>
-                        <Button Content="Replace Item" Style="{StaticResource AccentButton}"
-                                Click="QuickReturn_Click" Height="34" FontSize="12" Padding="14,0"/>
-                    </WrapPanel>
+                            </ListBox>
+                        </Border>
+                    </Popup>
+                    <TextBlock x:Name="lblStatus" Grid.Row="1" Grid.ColumnSpan="3" Margin="2,7,0,0" FontSize="13" FontWeight="SemiBold"
+                               Foreground="{StaticResource PrimaryBrush}" TextTrimming="CharacterEllipsis"
+                               Text="Type a medicine name or scan its barcode."/>
+                    <TextBlock x:Name="lblKeys" Grid.Row="2" Grid.ColumnSpan="3" Margin="2,3,0,0" FontSize="11"
+                               Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis"
+                               Text="↑ ↓ choose · Enter add · ← → packs / units · F9 new bill · PgUp / PgDn switch bill · F12 save &amp; print · Ctrl+M menu"/>
                 </Grid>
             </Border>
 
-            <!-- Cart Items -->
-            <Border Grid.Row="1" Background="White" CornerRadius="12" Padding="16" Margin="0,0,0,10">
+            <!-- The bill -->
+            <Border Grid.Row="1" Background="White" CornerRadius="12" Padding="14,12">
                 <Border.Effect><DropShadowEffect ShadowDepth="1" BlurRadius="6" Opacity="0.06"/></Border.Effect>
                 <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="Cart Items" FontSize="15" FontWeight="SemiBold"
-                               Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,10"/>
+                    <Grid DockPanel.Dock="Top" Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Bill" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"
+                                   Foreground="{StaticResource TextPrimaryBrush}"/>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="btnPrevBill" Content="◀  Prev" Click="PrevBill_Click" Height="30" Padding="12,0" FontSize="12"
+                                    Style="{StaticResource AccentButton}" ToolTip="Previous open bill (PgUp)"/>
+                            <TextBlock x:Name="lblBillNo" Text="Bill 1 of 1" FontSize="13" FontWeight="SemiBold" Margin="12,0"
+                                       VerticalAlignment="Center" Foreground="{StaticResource PrimaryBrush}"/>
+                            <Button x:Name="btnNextBill" Content="Next  ▶" Click="NextBill_Click" Height="30" Padding="12,0" FontSize="12"
+                                    Style="{StaticResource AccentButton}" ToolTip="Next open bill (PgDn)"/>
+                            <Button x:Name="btnNewBill" Content="+ New bill (F9)" Click="NewBill_Click" Height="30" Padding="12,0" FontSize="12"
+                                    Margin="8,0,0,0" Style="{StaticResource PrimaryButton}"
+                                    ToolTip="Keep this bill open and start another one for the next customer"/>
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock x:Name="lblHeld" DockPanel.Dock="Top" FontSize="12" Margin="0,0,0,6" TextTrimming="CharacterEllipsis"
+                               Foreground="#B26A00" Visibility="Collapsed" Cursor="Hand" MouseLeftButtonDown="Held_MouseDown"/>
+
+                    <!-- Today, in one line (the table is in Sales Tracking) -->
+                    <Border DockPanel.Dock="Bottom" Margin="0,8,0,0" Padding="2,6,2,0"
+                            BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0">
+                        <WrapPanel>
+                            <TextBlock Text="Today:" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="Sales" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,4,0" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="lblTodayTotal" Text="Rs 0" FontSize="12.5" FontWeight="Bold" Margin="0,0,14,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="Profit" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,4,0" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="lblTodayProfit" Text="Rs 0" FontSize="12.5" FontWeight="Bold"
+                                       Foreground="{StaticResource SuccessBrush}" Margin="0,0,14,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="Due" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,4,0" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="lblTodayDue" Text="Rs 0" FontSize="12.5" FontWeight="Bold"
+                                       Foreground="{StaticResource DangerBrush}" VerticalAlignment="Center"/>
+                        </WrapPanel>
+                    </Border>
+
                     <DataGrid x:Name="dgCart" Style="{StaticResource ModernDataGrid}"
                               IsReadOnly="False" CanUserAddRows="False" CanUserDeleteRows="False"
-                              CellEditEnding="DgCart_CellEditEnding"
+                              CellEditEnding="DgCart_CellEditEnding" RowHeight="46" ColumnHeaderHeight="40"
                               ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                        <DataGrid.ColumnHeaderStyle>
+                            <Style TargetType="DataGridColumnHeader">
+                                <Setter Property="Background" Value="#F1F5F9"/>
+                                <Setter Property="Foreground" Value="#475569"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                <Setter Property="FontSize" Value="13"/>
+                                <Setter Property="Padding" Value="6,0"/>
+                                <Setter Property="BorderThickness" Value="0,0,0,1"/>
+                                <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+                            </Style>
+                        </DataGrid.ColumnHeaderStyle>
+                        <DataGrid.CellStyle>
+                            <Style TargetType="DataGridCell">
+                                <Setter Property="Padding" Value="6,0"/>
+                                <Setter Property="BorderThickness" Value="0"/>
+                                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                                <Setter Property="Background" Value="Transparent"/>
+                                <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=DataGridRow}}"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="DataGridCell">
+                                            <Border Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}" BorderThickness="0">
+                                                <ContentPresenter VerticalAlignment="Center"/>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </DataGrid.CellStyle>
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Medicine" Binding="{Binding ProductName}" Width="Auto"  IsReadOnly="True"/>
-                            <DataGridTextColumn Header="Price" Binding="{Binding UnitPrice, Converter={StaticResource RawCurrencyConverter}}" Width="Auto"  IsReadOnly="True"/>
-                            <DataGridTemplateColumn Header="Packs" Width="Auto">
+                            <DataGridTextColumn Header="Medicine" Binding="{Binding ProductName}" Width="*" MinWidth="110" IsReadOnly="True">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="TextWrapping" Value="Wrap"/>
+                                        <Setter Property="FontWeight" Value="SemiBold"/>
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                            <DataGridTextColumn Header="Price" Binding="{Binding UnitPrice, Converter={StaticResource RawCurrencyConverter}}" Width="66" IsReadOnly="True"/>
+                            <DataGridTemplateColumn Header="Packs" Width="104">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                            <Button Content="-" Width="26" Height="26" Click="DecreasePack_Click" Background="#E2E8F0" BorderThickness="0" Cursor="Hand" FontWeight="Bold" FontSize="16"/>
-                                            <TextBox Text="{Binding Packs, UpdateSourceTrigger=PropertyChanged}" Width="36" TextAlignment="Center" VerticalAlignment="Center" Margin="2,0" FontWeight="SemiBold" Padding="0,4" Style="{StaticResource ModernTextBox}" PreviewTextInput="NumberValidation"/>
-                                            <Button Content="+" Width="26" Height="26" Click="IncreasePack_Click" Background="#E2E8F0" BorderThickness="0" Cursor="Hand" FontWeight="Bold" FontSize="16"/>
+                                            <Button Content="-" Width="24" Height="26" Click="DecreasePack_Click" Background="#E2E8F0" BorderThickness="0" Cursor="Hand" FontWeight="Bold" FontSize="16"/>
+                                            <TextBox Tag="packs" PreviewKeyDown="QtyBox_PreviewKeyDown" GotKeyboardFocus="QtyBox_GotFocus" Text="{Binding Packs, UpdateSourceTrigger=PropertyChanged}" Width="38" TextAlignment="Center" VerticalAlignment="Center" Margin="2,0" FontWeight="SemiBold" Padding="0,4" Style="{StaticResource ModernTextBox}" PreviewTextInput="NumberValidation"/>
+                                            <Button Content="+" Width="24" Height="26" Click="IncreasePack_Click" Background="#E2E8F0" BorderThickness="0" Cursor="Hand" FontWeight="Bold" FontSize="16"/>
                                         </StackPanel>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTemplateColumn Header="Loose" Width="Auto">
+                            <DataGridTemplateColumn Header="Units" Width="104">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                            <Button Content="-" Width="26" Height="26" Click="DecreaseLoose_Click" Background="#E2E8F0" BorderThickness="0" Cursor="Hand" FontWeight="Bold" FontSize="16"/>
-                                            <TextBox Text="{Binding LooseUnits, UpdateSourceTrigger=PropertyChanged}" Width="36" TextAlignment="Center" VerticalAlignment="Center" Margin="2,0" FontWeight="SemiBold" Padding="0,4" Style="{StaticResource ModernTextBox}" PreviewTextInput="NumberValidation"/>
-                                            <Button Content="+" Width="26" Height="26" Click="IncreaseLoose_Click" Background="#E2E8F0" BorderThickness="0" Cursor="Hand" FontWeight="Bold" FontSize="16"/>
+                                            <Button Content="-" Width="24" Height="26" Click="DecreaseLoose_Click" Background="#E2E8F0" BorderThickness="0" Cursor="Hand" FontWeight="Bold" FontSize="16"/>
+                                            <TextBox Tag="loose" PreviewKeyDown="QtyBox_PreviewKeyDown" GotKeyboardFocus="QtyBox_GotFocus" Text="{Binding LooseUnits, UpdateSourceTrigger=PropertyChanged}" Width="38" TextAlignment="Center" VerticalAlignment="Center" Margin="2,0" FontWeight="SemiBold" Padding="0,4" Style="{StaticResource ModernTextBox}" PreviewTextInput="NumberValidation"/>
+                                            <Button Content="+" Width="24" Height="26" Click="IncreaseLoose_Click" Background="#E2E8F0" BorderThickness="0" Cursor="Hand" FontWeight="Bold" FontSize="16"/>
                                         </StackPanel>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="Tot Qty" Binding="{Binding TotalUnits}" Width="Auto"  IsReadOnly="True">
+                            <DataGridTextColumn Header="Qty" Binding="{Binding TotalUnits}" Width="50" IsReadOnly="True">
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="HorizontalAlignment" Value="Center"/>
@@ -154,19 +228,18 @@
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
-                            <DataGridTextColumn Header="Stk" Binding="{Binding AvailableStock}" Width="Auto"  IsReadOnly="True">
+                            <!-- stock is shown in the search list -->
+                            <DataGridTextColumn Header="Total" Binding="{Binding Total, Converter={StaticResource RawCurrencyConverter}}" Width="80" IsReadOnly="True">
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="TextBlock">
-                                        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
-                                        <Setter Property="HorizontalAlignment" Value="Center"/>
+                                        <Setter Property="FontWeight" Value="Bold"/>
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
-                            <DataGridTextColumn Header="Total" Binding="{Binding Total, Converter={StaticResource RawCurrencyConverter}}" Width="Auto"  IsReadOnly="True"/>
-                            <DataGridTemplateColumn Header="Actions" Width="Auto">
+                            <DataGridTemplateColumn Header="" Width="34">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Button Content="X" FontSize="13" Foreground="#E53935"
+                                        <Button Content="✕" FontSize="14" Foreground="#E53935" ToolTip="Remove this medicine (Delete)"
                                                 Background="Transparent" BorderThickness="0"
                                                 Cursor="Hand" Click="RemoveItem_Click"/>
                                     </DataTemplate>
@@ -176,61 +249,6 @@
                     </DataGrid>
                 </DockPanel>
             </Border>
-
-            <!-- Today's Sales -->
-            <Border Grid.Row="2" Background="White" CornerRadius="12" Padding="16">
-                <Border.Effect><DropShadowEffect ShadowDepth="1" BlurRadius="6" Opacity="0.06"/></Border.Effect>
-                <DockPanel>
-                    <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
-                        <TextBlock Text="Today's Sales" FontSize="15" FontWeight="SemiBold"
-                                   Foreground="{StaticResource TextPrimaryBrush}"/>
-                        <WrapPanel HorizontalAlignment="Right">
-                            <TextBlock Text="Total:" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,4,0" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="lblTodayTotal" Text="Rs 0" FontSize="13" FontWeight="Bold" Margin="0,0,14,0" VerticalAlignment="Center"/>
-                            <TextBlock Text="Profit:" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,4,0" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="lblTodayProfit" Text="Rs 0" FontSize="13" FontWeight="Bold"
-                                       Foreground="{StaticResource SuccessBrush}" Margin="0,0,14,0" VerticalAlignment="Center"/>
-                            <TextBlock Text="Due:" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,4,0" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="lblTodayDue" Text="Rs 0" FontSize="13" FontWeight="Bold"
-                                       Foreground="{StaticResource DangerBrush}" VerticalAlignment="Center"/>
-                        </WrapPanel>
-                    </Grid>
-                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-                        <DataGrid x:Name="dgTodaySales" Style="{StaticResource ModernDataGrid}"
-                                  IsReadOnly="True" CanUserAddRows="False"
-                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                  ScrollViewer.VerticalScrollBarVisibility="Disabled">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="Invoice" Binding="{Binding InvoiceNo}" Width="Auto" />
-                                <DataGridTextColumn Header="Customer" Binding="{Binding Customer.Name}" Width="Auto" />
-                                <DataGridTextColumn Header="SubTotal" Binding="{Binding SubTotal, StringFormat=Rs {0:N2}}" Width="Auto" />
-                                <DataGridTextColumn Header="Paid" Binding="{Binding PaidAmount, StringFormat=Rs {0:N2}}" Width="Auto" />
-                                <DataGridTemplateColumn Header="Due" Width="Auto">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <TextBlock FontWeight="SemiBold" Margin="4,0" HorizontalAlignment="Right">
-                                                <TextBlock.Style>
-                                                    <Style TargetType="TextBlock">
-                                                        <Setter Property="Text" Value="{Binding DueAmount, StringFormat=Rs {0:N2}}"/>
-                                                        <Setter Property="Foreground" Value="{StaticResource DangerBrush}"/>
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding DueAmount}" Value="0">
-                                                                <Setter Property="Text" Value="Clear"/>
-                                                                <Setter Property="Foreground" Value="{StaticResource SuccessBrush}"/>
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </TextBlock.Style>
-                                            </TextBlock>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="Time" Binding="{Binding Date, StringFormat=hh:mm tt}" Width="Auto"/>
-                            </DataGrid.Columns>
-                        </DataGrid>
-                    </ScrollViewer>
-                </DockPanel>
-            </Border>
         </Grid>
 
         <!-- RIGHT: Professional Billing Panel -->
@@ -238,53 +256,137 @@
             <Border.Effect><DropShadowEffect ShadowDepth="1" BlurRadius="10" Opacity="0.09"/></Border.Effect>
             <DockPanel>
                 <!-- Header -->
-                <Border DockPanel.Dock="Top" CornerRadius="14,14,0,0" Padding="20,14">
+                <Border DockPanel.Dock="Top" CornerRadius="14,14,0,0" Padding="18,9">
                     <Border.Background>
                         <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
                             <GradientStop Color="#1A73E8" Offset="0"/>
                             <GradientStop Color="#0D47A1" Offset="1"/>
                         </LinearGradientBrush>
                     </Border.Background>
-                    <StackPanel>
-                        <TextBlock Text="Billing" FontSize="18" FontWeight="Bold" Foreground="White"/>
-                        <TextBlock x:Name="lblBillingDateTime"
-                                   FontSize="11" Foreground="#AACCFF" Margin="0,2,0,0"/>
-                    </StackPanel>
+                    <Grid>
+                        <TextBlock Text="Billing" FontSize="17" FontWeight="Bold" Foreground="White"/>
+                        <TextBlock x:Name="lblBillingDateTime" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                   FontSize="11.5" Foreground="#CFE0FF"/>
+                    </Grid>
                 </Border>
 
                 <!-- Action Buttons -->
-                <StackPanel DockPanel.Dock="Bottom" Margin="16,12,16,16">
+                <StackPanel DockPanel.Dock="Bottom" Margin="18,6,18,12">
+                        <!-- Total Payable -->
+                        <Border x:Name="borderBal" Height="1" Background="{StaticResource BorderBrush}"
+                                Margin="0,0,0,8" Visibility="Collapsed"/>
+
+                        <Border x:Name="gridFinalBal" CornerRadius="10" Padding="14,7" Margin="0,0,0,8">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                    <GradientStop Color="#E3F2FD" Offset="0"/>
+                                    <GradientStop Color="#F3E5F5" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <Grid>
+                                <TextBlock Text="Total to Pay:" FontSize="16" FontWeight="Bold"
+                                           Foreground="{StaticResource PrimaryBrush}"/>
+                                <TextBlock x:Name="lblGrandTotal" Text="Rs 0.00"
+                                           HorizontalAlignment="Right" FontSize="18" FontWeight="Bold"
+                                           Foreground="{StaticResource PrimaryBrush}"/>
+                            </Grid>
+                        </Border>
+
+                        <Border x:Name="gridCreditLeft" CornerRadius="8" Background="#E8F5E9"
+                                Margin="0,-2,0,8" Padding="12,6" Visibility="Collapsed">
+                            <Grid>
+                                <TextBlock Text="Credit left after this bill:" FontSize="13"
+                                           Foreground="{StaticResource SuccessBrush}" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="lblCreditLeft" Text="Rs 0.00" HorizontalAlignment="Right"
+                                           FontSize="14" FontWeight="Bold" Foreground="{StaticResource SuccessBrush}"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Payment Action -->
+                        <ComboBox x:Name="cmbPaymentAction" Style="{StaticResource ModernComboBox}" Height="32" FontSize="12" Padding="10,0" VerticalContentAlignment="Center"
+                                  Margin="0,0,0,6" SelectionChanged="CmbPaymentAction_SelectionChanged" ToolTip="Received from the customer, or a refund from their credit">
+                            <ComboBoxItem Content="Amount Received from Customer" Tag="Pays" IsSelected="True"/>
+                            <ComboBoxItem Content="Refund Given to Customer" Tag="Refunds"/>
+                        </ComboBox>
+
+                        <!-- Amount Paid / Refunded -->
+                        <TextBlock x:Name="lblPaymentAmount" Text="Amount Received" Visibility="Collapsed"/>
+                        <TextBox x:Name="txtPaidAmount" Style="{StaticResource ModernTextBox}"
+                                 Tag="Enter amount..." Height="40" FontSize="16" FontWeight="SemiBold" Padding="10,0" VerticalContentAlignment="Center" ToolTip="Amount received — Enter saves and prints"
+                                 TextChanged="Calculation_Changed" PreviewTextInput="NumberValidation" KeyDown="txtPaidAmount_KeyDown" Margin="0,0,0,6"/>
+
+                        <!-- chkReturnChange kept in markup (Collapsed) for legacy; overpayment is now handled via OverpaymentDialog -->
+                        <CheckBox x:Name="chkReturnChange" Content="Return Change to Customer" IsChecked="True" 
+                                  Visibility="Collapsed" Margin="0,0,0,10"
+                                  Foreground="{StaticResource TextSecondaryBrush}" FontWeight="SemiBold"/>
+
+                        <!-- Change to Return / Credit Added -->
+                        <Border x:Name="gridChange" CornerRadius="8" Padding="12,5" Background="#E8F5E9"
+                                Margin="0,0,0,6" Visibility="Collapsed">
+                            <Grid>
+                                <TextBlock Text="Change to Return:" FontSize="13"
+                                           Foreground="{StaticResource SuccessBrush}" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="lblChange" Text="Rs 0.00" HorizontalAlignment="Right"
+                                           FontSize="14" FontWeight="Bold" Foreground="{StaticResource SuccessBrush}"/>
+                            </Grid>
+                        </Border>
+
+                        <Border x:Name="gridNewDues" CornerRadius="8" Padding="12,5" Background="#FFEBEE"
+                                Margin="0,0,0,6" Visibility="Collapsed">
+                            <Grid>
+                                <TextBlock x:Name="lblDuePrefix" Text="Remaining Due:" FontSize="13"
+                                           Foreground="{StaticResource DangerBrush}" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="lblDue" Text="Rs 0.00" HorizontalAlignment="Right"
+                                           FontSize="14" FontWeight="Bold" Foreground="{StaticResource DangerBrush}"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Added to Advance Credit -->
+                        <Border x:Name="gridAdvanceAdded" CornerRadius="8" Padding="12,5" Background="#E8F5E9"
+                                Margin="0,0,0,6" Visibility="Collapsed">
+                            <Grid>
+                                <TextBlock Text="Added to Advance Balance:" FontSize="13"
+                                           Foreground="{StaticResource SuccessBrush}" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="lblAdvanceAdded" Text="Rs 0.00" HorizontalAlignment="Right"
+                                           FontSize="14" FontWeight="Bold" Foreground="{StaticResource SuccessBrush}"/>
+                            </Grid>
+                        </Border>
+
+                        <TextBlock Text="(will be added to customer's account)" FontSize="10" FontStyle="Italic"
+                                   Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Right"
+                                   x:Name="lblDueHint" Visibility="Collapsed" Margin="0,-2,0,4"/>
+                    <Border x:Name="borderSaved" CornerRadius="8" Padding="12,8" Margin="0,0,0,8"
+                            Background="#E8F5E9" Visibility="Collapsed">
+                        <TextBlock x:Name="lblSaved" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"
+                                   Foreground="{StaticResource SuccessBrush}"/>
+                    </Border>
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="8"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
-                        <Button x:Name="btnSaveOnly" Grid.Column="0" Content="Save Invoice"
+                        <Button x:Name="btnSaveOnly" Grid.Column="0" Content="Save (Ctrl+S)"
                                 Style="{StaticResource PrimaryButton}"
-                                Click="SaveOnly_Click" Height="50" FontSize="14" IsEnabled="False"/>
-                        <Button x:Name="btnSavePrint" Grid.Column="2" Content="Save &amp; Print"
+                                Click="SaveOnly_Click" Height="44" FontSize="14" Padding="8,0" IsEnabled="False"/>
+                        <Button x:Name="btnSavePrint" Grid.Column="2" Content="Save &amp; Print (F12)"
                                 Style="{StaticResource SuccessButton}"
-                                Click="SaveAndPrint_Click" Height="50" FontSize="14" IsEnabled="False"/>
+                                Click="SaveAndPrint_Click" Height="44" FontSize="14" Padding="8,0" IsEnabled="False"/>
                     </Grid>
                     <Button Content="Clear Cart" Style="{StaticResource DangerButton}"
-                            Click="ClearCart_Click" Height="36" FontSize="12" Margin="0,8,0,0"/>
+                            Click="ClearCart_Click" Height="32" FontSize="12" Padding="12,0" Margin="0,6,0,0"/>
                 </StackPanel>
 
                 <!-- Scrollable Billing Form -->
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,16">
+                <ScrollViewer x:Name="billingScroll" VerticalScrollBarVisibility="Auto" Padding="18,10">
                     <StackPanel>
                         <!-- Transaction Type -->
-                        <TextBlock Text="Transaction Type" FontSize="11" FontWeight="SemiBold"
-                                   Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
-                        <ComboBox x:Name="cmbTransType" Style="{StaticResource ModernComboBox}" Height="38"
+                        <ComboBox x:Name="cmbTransType" Style="{StaticResource ModernComboBox}" Height="38" Visibility="Collapsed"
                                   Margin="0,0,0,14" SelectionChanged="CmbTransType_SelectionChanged">
                             <ComboBoxItem Content="Sale" IsSelected="True"/>
                         </ComboBox>
 
                         <!-- Customer -->
-                        <TextBlock Text="Customer" FontSize="11" FontWeight="SemiBold"
-                                   Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
                         <Grid Margin="0,0,0,4">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
@@ -292,7 +394,7 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <ComboBox x:Name="cmbCustomer" Style="{StaticResource ModernComboBox}"
-                                      DisplayMemberPath="Name" SelectedValuePath="Id" Height="38"
+                                      DisplayMemberPath="Name" SelectedValuePath="Id" Height="38" ToolTip="Customer (F4)"
                                       SelectionChanged="CmbCustomer_SelectionChanged"/>
                             <Button Grid.Column="1" Content="Pay" ToolTip="Record Payment"
                                     Style="{StaticResource AccentButton}"
@@ -303,7 +405,7 @@
                         </Grid>
 
                         <!-- Customer Balance Badge -->
-                        <Border x:Name="borderCustBalance" CornerRadius="8" Padding="12,8" Margin="0,0,0,14"
+                        <Border x:Name="borderCustBalance" CornerRadius="8" Padding="12,6" Margin="0,4,0,8"
                                 Cursor="Hand" MouseLeftButtonDown="BalanceLabel_MouseDown" Visibility="Collapsed">
                             <Border.Style>
                                 <Style TargetType="Border">
@@ -324,7 +426,7 @@
                             </Grid>
                         </Border>
 
-                        <Border Height="1" Background="{StaticResource BorderBrush}" Margin="0,0,0,14"/>
+                        <Border Height="1" Background="{StaticResource BorderBrush}" Margin="0,4,0,8"/>
 
                         <!-- Sub Total -->
                         <Grid Margin="0,0,0,6">
@@ -342,14 +444,20 @@
                         </Grid>
 
                         <!-- Discount -->
-                        <TextBlock Text="Discount (Rs or %)" FontSize="11" FontWeight="SemiBold"
-                                   Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,4"/>
-                        <TextBox x:Name="txtDiscount" Style="{StaticResource ModernTextBox}"
-                                 Tag="e.g. 50 or 10%" Height="38" FontSize="14" Padding="8,0" VerticalContentAlignment="Center"
-                                 TextChanged="Calculation_Changed" PreviewTextInput="NumberValidation" Margin="0,0,0,10"/>
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="140"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Discount (Rs or %)  F8" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"
+                                       Foreground="{StaticResource TextSecondaryBrush}"/>
+                            <TextBox Grid.Column="1" x:Name="txtDiscount" Style="{StaticResource ModernTextBox}"
+                                     Tag="50 or 10%" Height="32" FontSize="14" Padding="8,0" VerticalContentAlignment="Center"
+                                     TextChanged="Calculation_Changed" PreviewTextInput="NumberValidation"/>
+                        </Grid>
 
                         <!-- Net Amount -->
-                        <Border Background="{StaticResource PrimaryLightBrush}" CornerRadius="8" Padding="12,8" Margin="0,0,0,10">
+                        <Border Background="{StaticResource PrimaryLightBrush}" CornerRadius="8" Padding="12,6" Margin="0,0,0,6">
                             <Grid>
                                 <TextBlock Text="Net Amount" FontSize="14" FontWeight="Bold"
                                            Foreground="{StaticResource PrimaryBrush}"/>
@@ -360,7 +468,8 @@
                         </Border>
 
                         <!-- Credit Applied (visible when credit balance) -->
-                        <Grid Margin="0,0,0,6" x:Name="gridAdvance" Visibility="Collapsed">
+                        <Grid Margin="0,0,0,6" x:Name="gridAdvance" Visibility="Collapsed"
+                              Cursor="Hand" MouseLeftButtonDown="BalanceLabel_MouseDown" ToolTip="Click to view history">
                             <TextBlock Text="Credit Applied:" FontSize="13" Foreground="{StaticResource SuccessBrush}" FontWeight="SemiBold"/>
                             <TextBlock x:Name="lblAdvanceAmount" Text="- Rs 0.00"
                                        HorizontalAlignment="Right" FontSize="13"
@@ -377,82 +486,6 @@
                                        Foreground="{StaticResource DangerBrush}"/>
                         </Grid>
 
-                        <!-- Total Payable -->
-                        <Border x:Name="borderBal" Height="1" Background="{StaticResource BorderBrush}"
-                                Margin="0,4,0,8" Visibility="Collapsed"/>
-
-                        <Border x:Name="gridFinalBal" CornerRadius="10" Padding="14,10" Margin="0,0,0,14">
-                            <Border.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                    <GradientStop Color="#E3F2FD" Offset="0"/>
-                                    <GradientStop Color="#F3E5F5" Offset="1"/>
-                                </LinearGradientBrush>
-                            </Border.Background>
-                            <Grid>
-                                <TextBlock Text="Total to Pay:" FontSize="16" FontWeight="Bold"
-                                           Foreground="{StaticResource PrimaryBrush}"/>
-                                <TextBlock x:Name="lblGrandTotal" Text="Rs 0.00"
-                                           HorizontalAlignment="Right" FontSize="18" FontWeight="Bold"
-                                           Foreground="{StaticResource PrimaryBrush}"/>
-                            </Grid>
-                        </Border>
-
-                        <!-- Payment Action -->
-                        <TextBlock Text="Payment Action" FontSize="11" FontWeight="SemiBold"
-                                   Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
-                        <ComboBox x:Name="cmbPaymentAction" Style="{StaticResource ModernComboBox}" Height="38"
-                                  Margin="0,0,0,14" SelectionChanged="CmbPaymentAction_SelectionChanged">
-                            <ComboBoxItem Content="Amount Received from Customer" Tag="Pays" IsSelected="True"/>
-                            <ComboBoxItem Content="Refund Given to Customer" Tag="Refunds"/>
-                        </ComboBox>
-
-                        <!-- Amount Paid / Refunded -->
-                        <TextBlock x:Name="lblPaymentAmount" Text="Amount Received" FontSize="11" FontWeight="SemiBold"
-                                   Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
-                        <TextBox x:Name="txtPaidAmount" Style="{StaticResource ModernTextBox}"
-                                 Tag="Enter amount..." Height="42" FontSize="15"
-                                 TextChanged="Calculation_Changed" PreviewTextInput="NumberValidation" KeyDown="txtPaidAmount_KeyDown" Margin="0,0,0,12"/>
-
-                        <!-- chkReturnChange kept in markup (Collapsed) for legacy; overpayment is now handled via OverpaymentDialog -->
-                        <CheckBox x:Name="chkReturnChange" Content="Return Change to Customer" IsChecked="True" 
-                                  Visibility="Collapsed" Margin="0,0,0,10"
-                                  Foreground="{StaticResource TextSecondaryBrush}" FontWeight="SemiBold"/>
-
-                        <!-- Change to Return / Credit Added -->
-                        <Border x:Name="gridChange" CornerRadius="8" Padding="12,8" Background="#E8F5E9"
-                                Margin="0,0,0,6" Visibility="Collapsed">
-                            <Grid>
-                                <TextBlock Text="Change to Return:" FontSize="13"
-                                           Foreground="{StaticResource SuccessBrush}" FontWeight="SemiBold"/>
-                                <TextBlock x:Name="lblChange" Text="Rs 0.00" HorizontalAlignment="Right"
-                                           FontSize="14" FontWeight="Bold" Foreground="{StaticResource SuccessBrush}"/>
-                            </Grid>
-                        </Border>
-
-                        <Border x:Name="gridNewDues" CornerRadius="8" Padding="12,8" Background="#FFEBEE"
-                                Margin="0,0,0,6" Visibility="Collapsed">
-                            <Grid>
-                                <TextBlock x:Name="lblDuePrefix" Text="Remaining Due:" FontSize="13"
-                                           Foreground="{StaticResource DangerBrush}" FontWeight="SemiBold"/>
-                                <TextBlock x:Name="lblDue" Text="Rs 0.00" HorizontalAlignment="Right"
-                                           FontSize="14" FontWeight="Bold" Foreground="{StaticResource DangerBrush}"/>
-                            </Grid>
-                        </Border>
-
-                        <!-- Added to Advance Credit -->
-                        <Border x:Name="gridAdvanceAdded" CornerRadius="8" Padding="12,8" Background="#E8F5E9"
-                                Margin="0,0,0,6" Visibility="Collapsed">
-                            <Grid>
-                                <TextBlock Text="Added to Advance Balance:" FontSize="13"
-                                           Foreground="{StaticResource SuccessBrush}" FontWeight="SemiBold"/>
-                                <TextBlock x:Name="lblAdvanceAdded" Text="Rs 0.00" HorizontalAlignment="Right"
-                                           FontSize="14" FontWeight="Bold" Foreground="{StaticResource SuccessBrush}"/>
-                            </Grid>
-                        </Border>
-
-                        <TextBlock Text="(will be added to customer's account)" FontSize="10" FontStyle="Italic"
-                                   Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Right"
-                                   x:Name="lblDueHint" Visibility="Collapsed" Margin="0,-2,0,4"/>
                     </StackPanel>
                 </ScrollViewer>
             </DockPanel>

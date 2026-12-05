@@ -27,7 +27,7 @@ namespace MedicalStore.BLL.Services
             using var db = new AppDbContext();
             var today = DateTime.Now.Date;
             var tomorrow = today.AddDays(1);
-            return db.Purchases.Where(p => p.Date >= today && p.Date < tomorrow).Select(p => p.TotalAmount).AsEnumerable().Sum();
+            return db.Purchases.Where(p => p.Date >= today && p.Date < tomorrow).Select(p => new { p.PaidAmount, p.DueAmount }).AsEnumerable().Sum(p => p.PaidAmount + p.DueAmount);
         }
         public decimal GetTodayReturns()
         {
@@ -92,7 +92,8 @@ namespace MedicalStore.BLL.Services
             var fromDate = new DateTime(now.Year, now.Month, 1).AddMonths(-months + 1);
 
             var dbSales = db.Sales.Where(s => s.Date >= fromDate).Select(s => new { s.Date, s.NetAmount }).ToList();
-            var dbPurchases = db.Purchases.Where(s => s.Date >= fromDate).Select(p => new { p.Date, p.TotalAmount }).ToList();
+            var dbPurchases = db.Purchases.Where(s => s.Date >= fromDate).Select(p => new { p.Date, p.PaidAmount, p.DueAmount }).AsEnumerable()
+                .Select(p => new { p.Date, TotalAmount = p.PaidAmount + p.DueAmount }).ToList();
 
             for (int i = months - 1; i >= 0; i--)
             {

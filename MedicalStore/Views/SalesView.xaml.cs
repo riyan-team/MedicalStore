@@ -44,7 +44,8 @@ namespace MedicalStore.Views
             var salesToday = _saleService.GetByDateRange(today, today.AddDays(1).AddTicks(-1));
 
             lblTodaySales.Text = $"{(salesToday.Sum(s => s.NetAmount)).FormatRs()}";
-            lblTodayProfit.Text = $"{(salesToday.Sum(s => s.Profit)).FormatRs()}";
+            // Returns made today change today's profit (booked on the return's day).
+            lblTodayProfit.Text = $"{(salesToday.Sum(s => s.Profit) + _saleService.GetReturnsProfitImpact(today, today.AddDays(1).AddTicks(-1))).FormatRs()}";
             lblTodayDue.Text = $"{(salesToday.Sum(s => s.DueAmount)).FormatRs()}";
         }
 

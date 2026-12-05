@@ -109,7 +109,7 @@ namespace MedicalStore.Views
 
                 if (lblPurchTotal != null)
                 {
-                    lblPurchTotal.Text = $"{(purchases.Sum(p => p.TotalAmount)).FormatRs()}";
+                    lblPurchTotal.Text = $"{(purchases.Sum(p => p.PaidAmount + p.DueAmount)).FormatRs()}";   // received, not ordered
                     lblPurchPaid.Text  = $"{(purchases.Sum(p => p.PaidAmount)).FormatRs()}";
                     lblPurchDue.Text   = $"{(purchases.Sum(p => p.DueAmount)).FormatRs()}";
                 }

@@ -1,3 +1,5 @@
+using MedicalStore.Common.Constants;
+using MedicalStore.Common.Helpers;
 using MedicalStore.DAL;
 using MedicalStore.DAL.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -6,6 +8,57 @@ namespace MedicalStore.BLL.Services
 {
     public class ReturnService
     {
+        // ---- Tax on returns -------------------------------------------------------------
+        // A return against a bill gives back the tax that bill charged (and charges the same
+        // rate on goods swapped onto it). A return with no bill, and a replacement that becomes
+        // a new sale, use the tax rate set in Settings today. The screens call these same
+        // helpers, so what they show is exactly what gets saved.
+
+        /// <summary>Tax rate (%) a bill was charged. With no bill: the rate in Settings.</summary>
+        public static decimal TaxRateOf(Sale? sale)
+        {
+            decimal setting = Math.Max(0m, AppConstants.TaxRate);
+            if (sale == null) return setting;
+
+            decimal taxable = sale.SubTotal - sale.Discount;
+            if (sale.Tax <= 0 || taxable <= 0) return 0m;
+
+            // The bill's tax was taxable x rate, rounded. If today's setting gives the same
+            // figure, that was the rate; otherwise work it out from what the bill stored.
+            decimal step = AppConstants.EnableTwoDecimalPlaces ? 0.01m : 1m;
+            if (setting > 0 && Math.Abs((taxable * setting / 100m).RoundCurrency() - sale.Tax) <= step)
+                return setting;
+            return Math.Round(sale.Tax / taxable * 100m, 2);
+        }
+
+        /// <summary>Tax on an amount at a rate (%), rounded the way sales round it.</summary>
+        public static decimal TaxOn(decimal amount, decimal ratePercent) =>
+            ratePercent > 0 && amount != 0 ? (amount * ratePercent / 100m).RoundCurrency() : 0m;
+
+        /// <summary>Return against a bill: tax given back on the returned goods and charged on the
+        /// replacement goods, both at the bill's own rate.</summary>
+        public static (decimal Rate, decimal ReturnedTax, decimal ReplacementTax) InvoiceReturnTax(
+            Sale sale, decimal returnedValue, decimal replacementValue)
+        {
+            decimal rate = TaxRateOf(sale);
+            decimal replacementTax = TaxOn(replacementValue, rate);
+            // Never give back more tax than the bill still holds (paisa rounding on the last item).
+            decimal returnedTax = Math.Min(TaxOn(returnedValue, rate), Math.Max(0m, sale.Tax + replacementTax));
+            return (rate, returnedTax, replacementTax);
+        }
+
+        /// <summary>Return from the Manual Refund page: the returned goods use the bill's rate when
+        /// an invoice is given, else today's setting; replacements are a new sale at today's setting.</summary>
+        public static (decimal ReturnRate, decimal ReturnedTax, decimal ReplaceRate, decimal ReplacementTax) DirectReturnTax(
+            Sale? invoice, decimal returnedValue, decimal replacementValue)
+        {
+            decimal returnRate  = TaxRateOf(invoice);
+            decimal replaceRate = Math.Max(0m, AppConstants.TaxRate);
+            decimal returnedTax = TaxOn(returnedValue, returnRate);
+            if (invoice != null) returnedTax = Math.Min(returnedTax, Math.Max(0m, invoice.Tax));
+            return (returnRate, returnedTax, replaceRate, TaxOn(replacementValue, replaceRate));
+        }
+
         public (bool Success, string Message, Return? Return) ProcessReturn(
             int saleId, 
             int customerId, 
@@ -94,8 +147,18 @@ namespace MedicalStore.BLL.Services
                     product.StockUnits = product.Quantity; // keep in sync
                 }
 
+                // Tax: the bill's tax comes back with the goods, and goods swapped onto the
+                // bill carry the same rate. Totals below are what the customer actually paid.
+                var (_, returnedTax, replacementTax) = InvoiceReturnTax(sale, returnedTotal, replacementTotal);
+                decimal returnedNet    = returnedTotal;
+                decimal replacementNet = replacementTotal;
+                returnedTotal    += returnedTax;
+                replacementTotal += replacementTax;
+
                 ret.TotalAmount = returnedTotal;
                 ret.ReplaceAmount = replacementTotal;
+                ret.Tax = returnedTax;
+                ret.ReplaceTax = replacementTax;
                 ret.RefundAmount = refundPaid; // Amount actually given to customer
 
                 // Net difference logic
@@ -118,7 +181,9 @@ namespace MedicalStore.BLL.Services
                     // The customer's balance should reflect the net item value difference minus any cash transaction.
                     // If netItemValueDifference is positive (customer owes), and customer paid extraReceived, their balance decreases by extraReceived.
                     // If netItemValueDifference is negative (store owes), and store paid refundPaid, their balance increases by refundPaid (meaning store owes less).
-                    customer.Balance += netItemValueDifference - netCashTransaction;
+                    // salesAdjustment changes the bill's NetAmount below, which the khata ledger
+                    // reads, so it must move the balance too or the two disagree.
+                    customer.Balance += netItemValueDifference + salesAdjustment - netCashTransaction;
 
                     // Extra cash the customer hands over during an exchange is real money
                     // received. Record it as a Payment (credit) so the khata ledger reconciles
@@ -161,7 +226,8 @@ namespace MedicalStore.BLL.Services
 
                 ret.ProfitImpact = (profitAfter - profitBefore) + replacementProfit + salesAdjustment;
 
-                sale.SubTotal  += (replacementTotal - returnedTotal);
+                sale.SubTotal  += (replacementNet - returnedNet);
+                sale.Tax       += (replacementTax - returnedTax);
                 sale.NetAmount += (replacementTotal - returnedTotal) + salesAdjustment;
                 sale.PaidAmount += (extraReceived - refundPaid);
                 // Sale.Profit intentionally NOT changed here — see ret.ProfitImpact above.
@@ -369,6 +435,24 @@ namespace MedicalStore.BLL.Services
                     linkedSale = db.Sales.FirstOrDefault(s => s.InvoiceNo == originalInvoiceNo.Trim());
                 }
 
+                if (linkedSale != null)
+                {
+                    if (linkedSale.CustomerId != customerId)
+                        return (false, $"Invoice {linkedSale.InvoiceNo} belongs to another customer.", null);
+                    var soldItems = db.SaleItems.Where(i => i.SaleId == linkedSale.Id).ToList();
+                    var returnedBefore = db.Returns.Where(r => r.SaleId == linkedSale.Id)
+                        .SelectMany(r => r.Items).ToList();
+                    foreach (var item in returnedItems)
+                    {
+                        int sold = soldItems.Where(i => i.ProductId == item.ProductId).Sum(i => i.TotalUnits > 0 ? i.TotalUnits : i.Quantity);
+                        if (sold == 0)
+                            return (false, $"Product ID {item.ProductId} is not on invoice {linkedSale.InvoiceNo}.", null);
+                        int already = returnedBefore.Where(i => i.ProductId == item.ProductId).Sum(i => i.Quantity);
+                        if (item.Qty + already > sold)
+                            return (false, $"Only {sold - already} unit(s) of product ID {item.ProductId} are left to return on {linkedSale.InvoiceNo}.", null);
+                    }
+                }
+
                 if (linkedSale == null)
                 {
                     // No original invoice supplied/matched. Post the return to a DEDICATED
@@ -410,15 +494,6 @@ namespace MedicalStore.BLL.Services
                         }
                         returnedProfit += (item.UnitPrice - product.PurchasePrice) * item.Qty;
                     }
-                }
-
-                if (linkedSale != null)
-                {
-                    linkedSale.SubTotal -= returnedTotal;
-                    linkedSale.NetAmount += (-returnedTotal + salesAdjustment);
-                    linkedSale.PaidAmount -= returnedTotal;
-                    linkedSale.Profit += (-returnedProfit + salesAdjustment);
-                    db.Sales.Update(linkedSale);
                 }
 
                 decimal replacementTotal = 0;
@@ -464,9 +539,33 @@ namespace MedicalStore.BLL.Services
                     }
                 }
 
+                // Tax: returned goods give back the invoice's tax (today's setting when no
+                // invoice was given); replacements are a new sale taxed at today's setting.
+                // A dedicated DRET- adjustment sale has no tax of its own, so judge it as "no invoice".
+                bool realInvoice = linkedSale != null && !linkedSale.InvoiceNo.StartsWith("DRET-");
+                var tax = DirectReturnTax(realInvoice ? linkedSale : null, returnedTotal, replacementTotal);
+                decimal returnedNet = returnedTotal;
+                returnedTotal    += tax.ReturnedTax;
+                replacementTotal += tax.ReplacementTax;
+
+                if (linkedSale != null)
+                {
+                    linkedSale.SubTotal -= returnedNet;
+                    linkedSale.Tax      -= tax.ReturnedTax;
+                    linkedSale.NetAmount += (-returnedTotal + salesAdjustment);
+                    // Only cash that actually changes hands moves what was paid on the bill;
+                    // taking the goods' value off left a returned credit sale still fully due.
+                    linkedSale.PaidAmount += (extraReceived - refundPaid);
+                    if (linkedSale.NetAmount >= 0)
+                        linkedSale.PaidAmount = Math.Clamp(linkedSale.PaidAmount, 0m, linkedSale.NetAmount);
+                    linkedSale.Profit += (-returnedProfit + salesAdjustment);
+                    db.Sales.Update(linkedSale);
+                }
+
                 if (replacementSale != null)
                 {
-                    replacementSale.SubTotal = replacementTotal;
+                    replacementSale.SubTotal = replacementTotal - tax.ReplacementTax;
+                    replacementSale.Tax = tax.ReplacementTax;
                     replacementSale.NetAmount = replacementTotal;
                     replacementSale.PaidAmount = replacementTotal;
                     replacementSale.Profit = replacementProfit;
@@ -475,6 +574,8 @@ namespace MedicalStore.BLL.Services
 
                 ret.TotalAmount = returnedTotal;
                 ret.ReplaceAmount = replacementTotal;
+                ret.Tax = tax.ReturnedTax;
+                ret.ReplaceTax = tax.ReplacementTax;
                 ret.RefundAmount = refundPaid;
 
                 if (customer != null && !customer.IsWalkIn)
@@ -491,7 +592,9 @@ namespace MedicalStore.BLL.Services
                     // The customer's balance should reflect the net item value difference minus any cash transaction.
                     // If netItemValueDifference is positive (customer owes), and customer paid extraReceived, their balance decreases by extraReceived.
                     // If netItemValueDifference is negative (store owes), and store paid refundPaid, their balance increases by refundPaid (meaning store owes less).
-                    customer.Balance += netItemValueDifference - netCashTransaction;
+                    // salesAdjustment changes the bill's NetAmount below, which the khata ledger
+                    // reads, so it must move the balance too or the two disagree.
+                    customer.Balance += netItemValueDifference + salesAdjustment - netCashTransaction;
 
                     // Extra cash the customer hands over during an exchange is real money
                     // received. Record it as a Payment (credit) so the khata ledger reconciles

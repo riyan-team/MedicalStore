@@ -23,6 +23,14 @@ namespace MedicalStore.DAL.Entities
         [Column(TypeName = "decimal(18,2)")]
         public decimal ReplaceAmount { get; set; }
 
+        // Tax inside TotalAmount (given back on the returned goods) and inside ReplaceAmount
+        // (charged on the replacement goods). Both 0 when tax is off.
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal Tax { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal ReplaceTax { get; set; }
+
         // Net profit change caused by this return, dated to the return (not the original sale).
         // Set only by ProcessReturn (linked returns); direct/manual returns carry their profit
         // on their own dated adjustment sale, so this stays 0 for those.

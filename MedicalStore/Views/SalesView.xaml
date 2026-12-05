@@ -100,7 +100,7 @@
                           MinHeight="300">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Invoice"  Binding="{Binding InvoiceNo}"                          Width="Auto" />
-                        <DataGridTextColumn Header="Date"     Binding="{Binding Date, StringFormat=dd/MM/yyyy HH:mm}" Width="Auto" />
+                        <DataGridTextColumn Header="Date"     Binding="{Binding Date, StringFormat=dd/MM/yy HH:mm}" Width="Auto" />
                         <DataGridTextColumn Header="Customer" Binding="{Binding Customer.Name}"                       Width="Auto"   />
                         <DataGridTextColumn Header="SubTotal" Binding="{Binding SubTotal,  StringFormat='Rs {0:N2}'}" Width="Auto" />
                         <DataGridTextColumn Header="Discount" Binding="{Binding Discount,  StringFormat='Rs {0:N2}'}" Width="Auto" />
@@ -133,7 +133,7 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Button Content="Return" Style="{StaticResource AccentButton}"
-                                            FontSize="12" Height="30" Padding="12,0"
+                                            FontSize="12" Height="30" Padding="8,0"
                                             HorizontalAlignment="Center"
                                             Click="ReturnButton_Click"/>
                                 </DataTemplate>

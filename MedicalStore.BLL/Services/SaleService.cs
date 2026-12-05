@@ -28,8 +28,11 @@ namespace MedicalStore.BLL.Services
             {
                 // Generate invoice number
                 var today = DateTime.Now;
-                var count = db.Sales.Count(s => s.Date.Date == today.Date) + 1;
-                var invoiceNo = $"INV-{today:yyyyMMdd}-{count:D4}";
+                var prefix = $"INV-{today:yyyyMMdd}-";
+                var last = db.Sales.Where(s => s.InvoiceNo.StartsWith(prefix)).Select(s => s.InvoiceNo).ToList()
+                    .Select(n => int.TryParse(n.Substring(prefix.Length), out var k) ? k : 0)
+                    .DefaultIfEmpty(0).Max();
+                var invoiceNo = $"{prefix}{last + 1:D4}";
 
                 var sale = new Sale
                 {
@@ -82,8 +85,8 @@ namespace MedicalStore.BLL.Services
                         PurchasePrice = itemPurchasePrice,
                         Total         = lineTotal,
                         // Pack-Unit fields
-                        Packs         = item.Packs,
-                        LooseUnits    = item.LooseUnits,
+                        Packs         = totalUnits / unitsPerPack,
+                        LooseUnits    = totalUnits % unitsPerPack,
                         TotalUnits    = totalUnits,
                         UnitsPerPack  = unitsPerPack
                     });
@@ -100,16 +103,21 @@ namespace MedicalStore.BLL.Services
                     totalProfit += itemProfit;
                 }
 
-                // Calculate Tax
+                // Calculate Tax. Every figure is rounded to the paisa, exactly as the till shows it:
+                // an unrounded 291.66375 left customers owing Rs 0.00375 for ever.
+                subTotal = subTotal.RoundCurrency();
+                sale.SubTotal = subTotal;
+                discount = discount.RoundCurrency();
+                sale.Discount = discount;
                 decimal netAfterDiscount = subTotal - discount;
                 decimal taxAmount = 0;
                 if (AppConstants.TaxRate > 0)
-                    taxAmount = netAfterDiscount * (AppConstants.TaxRate / 100);
+                    taxAmount = (netAfterDiscount * (AppConstants.TaxRate / 100)).RoundCurrency();
 
                 sale.Tax       = taxAmount;
                 sale.NetAmount = netAfterDiscount + taxAmount;
                 sale.PaidAmount = paidAmount;
-                sale.Profit    = totalProfit;
+                sale.Profit    = totalProfit.RoundCurrency();
 
                 var customer = db.Customers.Find(customerId);
 
@@ -276,6 +284,30 @@ namespace MedicalStore.BLL.Services
                 .Include(s => s.User)
                 .Include(s => s.Items).ThenInclude(i => i.Product)
                 .FirstOrDefault(s => s.InvoiceNo == invoiceNo);
+        }
+
+        /// <summary>
+        /// What returns made between these dates did to profit. A return's profit change is
+        /// booked on the day of the return (Return.ProfitImpact), so any "profit" figure for a
+        /// period must add this to the sales' own profit.
+        /// </summary>
+        public decimal GetReturnsProfitImpact(DateTime from, DateTime to)
+        {
+            using var db = new AppDbContext();
+            return db.Returns.Where(r => r.Date >= from && r.Date <= to)
+                .Select(r => r.ProfitImpact).AsEnumerable().Sum();
+        }
+
+        /// <summary>Puts a sale price on a product that has none (asked for at the till).</summary>
+        public void SetSalePrice(int productId, decimal unitPrice)
+        {
+            using var db = new AppDbContext();
+            var p = db.Products.Find(productId);
+            if (p == null || unitPrice <= 0) return;
+            p.SalePrice = unitPrice;
+            p.UnitPrice = unitPrice;
+            p.PackPrice = unitPrice * Math.Max(1, p.UnitsPerPack);
+            db.SaveChanges();
         }
 
         public List<Sale> GetByDateRange(DateTime from, DateTime to)

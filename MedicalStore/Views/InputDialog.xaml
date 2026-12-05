@@ -10,8 +10,8 @@
             <TextBlock x:Name="lblPrompt" Text="Enter value:" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,10" TextWrapping="Wrap"/>
             <TextBox x:Name="txtInput" Style="{StaticResource ModernTextBox}" Height="40" FontSize="16" Margin="0,0,0,16"/>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Content="Cancel" Style="{StaticResource DangerButton}" Click="Cancel_Click" Width="80" Height="38" Margin="0,0,10,0" IsCancel="True"/>
-                <Button Content="Save" Style="{StaticResource PrimaryButton}" Click="Ok_Click" Width="80" Height="38" IsDefault="True"/>
+                <Button Content="Cancel" Style="{StaticResource DangerButton}" Click="Cancel_Click" Width="80" Height="38" Padding="8,0" Margin="0,0,10,0" IsCancel="True"/>
+                <Button Content="Save" Style="{StaticResource PrimaryButton}" Click="Ok_Click" Width="80" Height="38" Padding="8,0" IsDefault="True"/>
             </StackPanel>
         </StackPanel>
     </Border>

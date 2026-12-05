@@ -98,7 +98,7 @@ namespace MedicalStore.BLL.Services
                     Type = "Purchase", 
                     Reference = $"PUR-{p.Id}", 
                     Debit = 0, // In supplier context, Credit is what we owe, Debit is what we pay
-                    Credit = p.TotalAmount, 
+                    Credit = p.PaidAmount + p.DueAmount, // received value; an open order owes nothing yet
                     Notes = productList 
                 });
             }

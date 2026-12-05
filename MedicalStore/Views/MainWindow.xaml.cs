@@ -37,6 +37,18 @@ namespace MedicalStore.Views
             // Apply role-based visibility
             ApplyPermissions();
 
+            // The left menu stays the way it was left (hidden or shown).
+            SetMenuVisible(new SettingService().GetSetting("MenuHidden", "") != "true", remember: false);
+            PreviewKeyDown += (s, e) =>
+            {
+                if (e.Key == System.Windows.Input.Key.M &&
+                    System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control)
+                {
+                    e.Handled = true;
+                    ToggleMenu_Click(this, new RoutedEventArgs());
+                }
+            };
+
             // Navigate to the first section the current user is allowed to open
             // (Dashboard when permitted). Guarantees a user never lands on a blank
             // frame if their permission set excludes the dashboard.
@@ -155,7 +167,7 @@ namespace MedicalStore.Views
             }
 
             // Update title
-            lblPageTitle.Text = page == "POS" ? "POS Billing" : page;
+            lblPageTitle.Text = page switch { "POS" => "POS Billing", "ManualRefund" => "Manual Refund", "Sales" => "Sales Tracking", _ => page };
 
             // Navigate
             switch (page)
@@ -203,6 +215,21 @@ namespace MedicalStore.Views
                 case "Settings":
                     MainFrame.Navigate(new SettingsView());
                     break;
+            }
+        }
+
+        private void ToggleMenu_Click(object sender, RoutedEventArgs e) =>
+            SetMenuVisible(sidebar.Visibility != Visibility.Visible, remember: true);
+
+        /// <summary>Hides the left menu to give the page the whole width, or brings it back.</summary>
+        public void SetMenuVisible(bool visible, bool remember)
+        {
+            sidebar.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+            colSidebar.Width = visible ? new GridLength(250) : new GridLength(0);
+            btnMenu.ToolTip = visible ? "Hide the menu (Ctrl+M)" : "Show the menu (Ctrl+M)";
+            if (remember)
+            {
+                try { new SettingService().SaveSetting("MenuHidden", visible ? "false" : "true"); } catch { }
             }
         }
 

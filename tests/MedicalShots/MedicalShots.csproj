@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Screen check for the till: opens the real MainWindow / PosView on a throwaway database
+    next to this exe, types and clicks with real input, saves pictures and checks the sums.
+      dotnet build tests/MedicalShots/MedicalShots.csproj -c Release
+      tests/MedicalShots/bin/Release/net8.0-windows/MedicalShots.exe <picture folder> ui
+      tests/MedicalShots/bin/Release/net8.0-windows/MedicalShots.exe <picture folder> logic
+    "ui" takes over the keyboard and mouse for about two minutes. Not part of MedicalStore.sln.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <NoWarn>CS8632;CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\MedicalStore\MedicalStore.csproj" />
+  </ItemGroup>
+</Project>

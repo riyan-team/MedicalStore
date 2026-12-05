@@ -16,6 +16,8 @@ namespace MedicalStore.Views
             InitializeComponent();
             LoadCategories();
             LoadSuppliers();
+            txtSalePrice.TextChanged += SalePrice_Changed;
+            txtQuantity.TextChanged  += Quantity_Changed;
 
             if (product != null)
             {
@@ -45,6 +47,14 @@ namespace MedicalStore.Views
 
         private void PopulateFields()
         {
+            _syncing = true;
+            try { FillFields(); }
+            finally { _syncing = false; }
+            RefreshUnitPriceDisplay();
+        }
+
+        private void FillFields()
+        {
             txtName.Text = Product.Name;
             cmbCategory.SelectedValue = Product.CategoryId;
             cmbSupplier.SelectedValue = Product.SupplierId;
@@ -64,8 +74,8 @@ namespace MedicalStore.Views
             if (Product.UnitsPerPack > 0 && Product.StockUnits > 0)
             {
                 txtNoOfPacks.Text = (Product.StockUnits / Product.UnitsPerPack).ToString();
+                _looseUnits = Product.StockUnits % Product.UnitsPerPack;
             }
-            RefreshUnitPriceDisplay();
             UpdateStockDisplay();
         }
 
@@ -76,6 +86,18 @@ namespace MedicalStore.Views
                 MessageBox.Show("Product name is required.", "Validation", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
+
+            decimal.TryParse(txtSalePrice.Text, out var salePriceTyped);
+            decimal.TryParse(txtPackPrice.Text, out var packPriceTyped);
+            if (salePriceTyped <= 0 && packPriceTyped <= 0)
+            {
+                MessageBox.Show("Enter the Sale Price of one unit (tablet / capsule / bottle), or the Pack Sale Price.\n\n" +
+                                "Without a sale price this medicine comes to Rs 0 on the bill.",
+                                "Sale price needed", MessageBoxButton.OK, MessageBoxImage.Warning);
+                txtSalePrice.Focus();
+                return;
+            }
+            if (salePriceTyped <= 0) txtSalePrice.Text = Math.Round(packPriceTyped / UnitsPerPackTyped, 2, MidpointRounding.AwayFromZero).ToString("0.##");
 
             if (dpManufDate.SelectedDate.HasValue && dpExpiryDate.SelectedDate.HasValue)
             {
@@ -139,33 +161,92 @@ namespace MedicalStore.Views
             e.Handled = !System.Text.RegularExpressions.Regex.IsMatch(e.Text, "^[0-9.]+$");
         }
 
-        /// <summary>Recalculates unit price when pack price or units-per-pack change.</summary>
+        // Set while one box is filling in another, so the boxes never chase each other.
+        private bool _syncing;
+        // Loose units beyond whole packs; kept when the pack count is edited.
+        private int _looseUnits;
+
+        private int UnitsPerPackTyped =>
+            int.TryParse(txtUnitsPerPack?.Text, out int upp) && upp > 0 ? upp : 1;
+
+        /// <summary>Pack price, units per pack or number of packs changed.</summary>
         private void PackPricing_Changed(object sender, System.Windows.Controls.TextChangedEventArgs e)
         {
-            RefreshUnitPriceDisplay();
+            if (_syncing) return;
+            RefreshUnitPriceDisplay(sender as System.Windows.Controls.TextBox);
         }
 
-        private void RefreshUnitPriceDisplay()
+        /// <summary>
+        /// PACK PRICE is what the shop SELLS one pack (strip, box, bottle) for - the price printed
+        /// on it. The sale price of one unit follows from it: Rs 30 a strip of 10 = Rs 3 a tablet.
+        /// It used to be treated as the purchase cost and overwrote Purchase Price, while Sale
+        /// Price could stay empty - and an item with no sale price came to Rs 0 on the bill.
+        /// </summary>
+        private void RefreshUnitPriceDisplay(System.Windows.Controls.TextBox? changed = null)
         {
-            if (txtUnitsPerPack == null || txtPackPrice == null || txtUnitPriceDisplay == null || txtNoOfPacks == null || txtQuantity == null || txtPurchasePrice == null) return;
+            if (txtUnitsPerPack == null || txtPackPrice == null || txtUnitPriceDisplay == null || txtNoOfPacks == null || txtQuantity == null || txtSalePrice == null) return;
 
-            if (decimal.TryParse(txtPackPrice.Text, out decimal packP) &&
-                int.TryParse(txtUnitsPerPack.Text,  out int    upp)    && upp > 0)
+            _syncing = true;
+            try
             {
-                decimal unitP = packP / upp;
-                txtUnitPriceDisplay.Text = unitP.ToString("N2");
-                txtPurchasePrice.Text = unitP.ToString("N2");
-            }
-            else
-            {
-                txtUnitPriceDisplay.Text = "";
-            }
+                int upp = UnitsPerPackTyped;
+                if (decimal.TryParse(txtPackPrice.Text, out decimal packP) && packP > 0)
+                {
+                    decimal unitP = Math.Round(packP / upp, 2, MidpointRounding.AwayFromZero);
+                    txtUnitPriceDisplay.Text = unitP.ToString("0.00");
+                    if (changed == txtPackPrice || changed == txtUnitsPerPack)
+                        txtSalePrice.Text = unitP.ToString("0.##");
+                }
+                else if (decimal.TryParse(txtSalePrice.Text, out decimal sp) && sp > 0)
+                {
+                    txtUnitPriceDisplay.Text = sp.ToString("0.00");
+                    if (changed == txtUnitsPerPack) txtPackPrice.Text = (sp * upp).ToString("0.##");
+                }
+                else
+                {
+                    txtUnitPriceDisplay.Text = "";
+                }
 
-            if (int.TryParse(txtNoOfPacks.Text, out int numPacks) &&
-                int.TryParse(txtUnitsPerPack.Text, out int unitsPer))
-            {
-                txtQuantity.Text = (numPacks * unitsPer).ToString();
+                if ((changed == txtNoOfPacks || changed == txtUnitsPerPack) &&
+                    int.TryParse(txtNoOfPacks.Text, out int numPacks))
+                {
+                    txtQuantity.Text = (numPacks * upp + _looseUnits).ToString();
+                }
             }
+            finally { _syncing = false; }
+        }
+
+        /// <summary>Typing the sale price of one unit fills in the pack price.</summary>
+        private void SalePrice_Changed(object sender, System.Windows.Controls.TextChangedEventArgs e)
+        {
+            if (_syncing) return;
+            _syncing = true;
+            try
+            {
+                if (decimal.TryParse(txtSalePrice.Text, out var sp) && sp > 0)
+                {
+                    txtPackPrice.Text = (sp * UnitsPerPackTyped).ToString("0.##");
+                    txtUnitPriceDisplay.Text = sp.ToString("0.00");
+                }
+            }
+            finally { _syncing = false; }
+        }
+
+        /// <summary>Typing the stock in units keeps the pack count beside it right.</summary>
+        private void Quantity_Changed(object sender, System.Windows.Controls.TextChangedEventArgs e)
+        {
+            if (_syncing) return;
+            _syncing = true;
+            try
+            {
+                int upp = UnitsPerPackTyped;
+                if (int.TryParse(txtQuantity.Text, out int qty) && qty >= 0)
+                {
+                    _looseUnits = qty % upp;
+                    txtNoOfPacks.Text = upp > 1 ? (qty / upp).ToString() : "";
+                }
+            }
+            finally { _syncing = false; }
         }
 
         private void UpdateStockDisplay()

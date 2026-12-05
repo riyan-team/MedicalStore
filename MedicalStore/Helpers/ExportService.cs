@@ -172,7 +172,7 @@ namespace MedicalStore.Helpers
             summaryGrid.RowGroups.Add(sg);
             AddRow(sg, ("Total Sales:", (Brush)null, false), (sales.Sum(s => s.NetAmount).FormatRs(), Brushes.DarkGreen, false));
             AddRow(sg, ("Total Discounts:", (Brush)null, false), (sales.Sum(s => s.Discount).FormatRs(), Brushes.DarkRed, false));
-            AddRow(sg, ("Total Profit:", (Brush)null, false), (sales.Sum(s => s.Profit).FormatRs(), Brushes.Blue, false));
+            AddRow(sg, ("Profit on these bills (before returns):", (Brush)null, false), (sales.Sum(s => s.Profit).FormatRs(), Brushes.Blue, false));
             doc.Blocks.Add(summaryGrid);
 
             var table = CreateTable("Inv No", "Customer", "Date", "Items Sold", "Qty", "SubTotal", "Discount", "Tax", "Net Total");

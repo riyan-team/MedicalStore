@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using MedicalStore.Common.Constants;
@@ -38,6 +39,26 @@ namespace MedicalStore.BLL.Services
             _path = Path.Combine(dir, "license.dat");
         }
 
+        /// <summary>Use a specific state file (for tests).</summary>
+        public LicenseService(string statePath)
+        {
+            var dir = Path.GetDirectoryName(Path.GetFullPath(statePath));
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            _path = statePath;
+        }
+
+        /// <summary>Reads a stamp written with ToString("o") back as a UTC time, whatever the PC's time zone.</summary>
+        private static bool TryParseStamp(string text, out DateTime utc)
+        {
+            if (DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var d))
+            {
+                utc = d.Kind == DateTimeKind.Utc ? d : d.ToUniversalTime();
+                return true;
+            }
+            utc = default;
+            return false;
+        }
+
         /// <summary>The Machine ID the customer must send to the vendor to get a key.</summary>
         public string MachineId => HardwareId.Get();
 
@@ -66,9 +87,11 @@ namespace MedicalStore.BLL.Services
                     {
                         var key = map.TryGetValue("key", out var k) ? k : "";
                         // Tamper check: signature must match the stored fields.
+                        // Stamps are UTC ("...Z"). A plain TryParse turned them into local time, which
+                        // mixed with DateTime.UtcNow below and shifted the trial by the time-zone offset.
                         if (Sign(f, la, key) == sig &&
-                            DateTime.TryParse(f, out var firstRun) &&
-                            DateTime.TryParse(la, out var lastRun))
+                            TryParseStamp(f, out var firstRun) &&
+                            TryParseStamp(la, out var lastRun))
                         {
                             return new State { FirstRun = firstRun, LastRun = lastRun, Key = key };
                         }
@@ -142,15 +165,17 @@ namespace MedicalStore.BLL.Services
                     Message = $"License expired on {expiry:dd MMM yyyy}. Enter a new key to continue." };
             }
 
-            // Trial window.
-            int used = (int)(now.Date - s.FirstRun.Date).TotalDays;
+            // Trial window, counted in the shop's own calendar days (first day = day 1 of 7).
+            var firstDay = s.FirstRun.ToLocalTime().Date;
+            var today = now.ToLocalTime().Date;
+            int used = (int)(today - firstDay).TotalDays;
             int remaining = AppConstants.TrialDays - used;
             Save(s);
 
             if (remaining > 0)
                 return new LicenseStatus { State = LicenseState.Trial, DaysRemaining = remaining,
-                    ExpiryDate = s.FirstRun.Date.AddDays(AppConstants.TrialDays),
-                    Message = $"Trial — {remaining} of {AppConstants.TrialDays} day{(remaining == 1 ? "" : "s")} remaining" };
+                    ExpiryDate = firstDay.AddDays(AppConstants.TrialDays),
+                    Message = $"Trial — {remaining} of {AppConstants.TrialDays} days remaining" };
 
             return new LicenseStatus { State = LicenseState.Expired, DaysRemaining = 0,
                 Message = $"Your {AppConstants.TrialDays}-day trial has ended. Enter a license key to continue." };

@@ -152,7 +152,9 @@ namespace MedicalStore.BLL.Services
             
             var balances = db.Customers
                              .Where(c => c.IsActive)
-                             .Select(c => c.Balance)   
+                             .Select(c => c.Balance)
+                             .AsEnumerable()
+                             .Where(b => b > 0)   // credits held for other customers are not dues
                              .ToList();
 
             decimal total = balances.Sum();

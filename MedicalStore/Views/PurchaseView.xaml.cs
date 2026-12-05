@@ -39,6 +39,17 @@ namespace MedicalStore.Views
         // Legacy compat
         // PurchaseService uses PackQty
         public int     PackQty       => NumberOfPacks > 0 ? NumberOfPacks : TotalUnits;
+
+        /// <summary>
+        /// The line as PurchaseService takes it, worth exactly what the cart shows
+        /// (TotalUnits x UnitPrice). Whole packs go as packs; anything else - loose units, or
+        /// a total typed over the pack count - goes as single units. Sending a typed total as
+        /// "packs" with the product's pack size multiplied stock and the supplier's bill by it.
+        /// </summary>
+        public (int ProductId, int PackQty, decimal PackPrice, int UnitsPerPack) ToServiceItem() =>
+            NumberOfPacks > 0 && UnitsPerPack > 1 && TotalUnits == NumberOfPacks * UnitsPerPack
+                ? (ProductId, NumberOfPacks, PackPrice > 0 ? PackPrice : UnitPrice * UnitsPerPack, UnitsPerPack)
+                : (ProductId, TotalUnits, UnitPrice, 1);
     }
 
     public partial class PurchaseView : Page
@@ -149,10 +160,10 @@ namespace MedicalStore.Views
                 if (p.UnitsPerPack > 0)
                     txtUnitsPerPack.Text = p.UnitsPerPack.ToString();
 
-                if (p.PackPrice > 0)
-                    txtPackPrice.Text = p.PackPrice.ToString("N2");
-                else if (p.PurchasePrice > 0)
-                    txtPackPrice.Text = p.PurchasePrice.ToString("N2");
+                // What a pack COSTS: the unit cost x units per pack. Product.PackPrice is the
+                // SELLING price of a pack and must never be offered as the purchase price.
+                if (p.PurchasePrice > 0)
+                    txtPackPrice.Text = (p.PurchasePrice * Math.Max(1, p.UnitsPerPack)).ToString("0.##");
 
                 // Reset number-of-packs to 1 as default
                 txtNumberOfPacks.Text = "1";
@@ -233,7 +244,7 @@ namespace MedicalStore.Views
                 {
                     decimal unitPrice = packP / upp;
                     if (txtUnitCost != null)
-                        txtUnitCost.Text = unitPrice.ToString("N4");
+                        txtUnitCost.Text = unitPrice.ToString("0.####");
                 }
                 else if (!hasPackP && hasUpp)
                 {
@@ -398,13 +409,7 @@ namespace MedicalStore.Views
 
             // Build service tuple always use the new 4-field signature
             // For direct-qty items (NumberOfPacks=0): PackQty = TotalUnits, UnitsPerPack = 1
-            var items = _cart.Select(i =>
-            (
-                i.ProductId,
-                PackQty:      i.PackQty,        // NumberOfPacks or TotalUnits as fallback
-                PackPrice:    i.PackPrice > 0 ? i.PackPrice : i.UnitPrice,
-                UnitsPerPack: i.UnitsPerPack
-            )).ToList();
+            var items = _cart.Select(i => i.ToServiceItem()).ToList();
 
             bool orderOnly = chkOrderOnly?.IsChecked == true;
 

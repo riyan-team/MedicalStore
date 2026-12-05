@@ -266,11 +266,31 @@ namespace MedicalStore.Views
             }
         }
 
+        /// <summary>Returned and replacement values with tax, worked out exactly as ReturnService saves them.</summary>
+        private (decimal Returned, decimal Replacement, decimal ReturnedTax, decimal ReplacementTax, decimal Rate) Figures()
+        {
+            decimal returned    = _returnItems.Where(i => i.IsSelected).Sum(i => i.ReturnQty * i.UnitPrice);
+            decimal replacement = _replacementItems.Sum(i => i.Total);
+            if (_currentSale == null) return (returned, replacement, 0m, 0m, 0m);
+            var tax = ReturnService.InvoiceReturnTax(_currentSale, returned, replacement);
+            return (returned + tax.ReturnedTax, replacement + tax.ReplacementTax, tax.ReturnedTax, tax.ReplacementTax, tax.Rate);
+        }
+
+        private static void ShowTax(TextBlock? label, decimal tax, decimal rate, string what)
+        {
+            if (label == null) return;
+            label.Visibility = tax != 0 ? Visibility.Visible : Visibility.Collapsed;
+            label.Text = $"incl. tax {rate:0.##}% {what}: {tax.FormatRs()}";
+        }
+
         private void UpdateTotals()
         {
-            decimal returnedTotal = _returnItems.Where(i => i.IsSelected).Sum(i => i.ReturnQty * i.UnitPrice);
-            decimal replacementTotal = _replacementItems.Sum(i => i.Total);
+            var fig = Figures();
+            decimal returnedTotal = fig.Returned;
+            decimal replacementTotal = fig.Replacement;
             decimal diff = replacementTotal - returnedTotal;
+            ShowTax(lblReturnedTax, fig.ReturnedTax, fig.Rate, "given back");
+            ShowTax(lblReplacementTax, fig.ReplacementTax, fig.Rate, "charged");
 
             if (lblNetDiffValue != null)
             {
@@ -371,8 +391,9 @@ namespace MedicalStore.Views
             var replaced = _replacementItems.Where(i => i.Quantity > 0)
                            .Select(i => (i.ProductId, i.Quantity, i.UnitPrice)).ToList();
 
-            decimal retValue = _returnItems.Where(i => i.IsSelected).Sum(i => i.ReturnQty * i.UnitPrice);
-            decimal repValue = _replacementItems.Sum(i => i.Total);
+            var fig = Figures();
+            decimal retValue = fig.Returned;   // with the bill's tax
+            decimal repValue = fig.Replacement;
             // netReturnDiff: positive = customer owes more, negative = store owes customer (refund)
             decimal netReturnDiff = repValue - retValue;
             decimal existingDue = _currentSale?.Customer?.Balance ?? 0;
@@ -471,7 +492,9 @@ namespace MedicalStore.Views
             var confirm = MessageBox.Show(
                 $"Return Transaction Summary \n" +
                 $"Returned Value  : Rs {retValue:N2}\n" +
+                (fig.ReturnedTax != 0 ? $"  incl. tax {fig.Rate:0.##}% : Rs {fig.ReturnedTax:N2}\n" : "") +
                 $"Replacement Val : Rs {repValue:N2}\n" +
+                (fig.ReplacementTax != 0 ? $"  incl. tax {fig.Rate:0.##}% : Rs {fig.ReplacementTax:N2}\n" : "") +
                 $"Net Difference  : Rs {netReturnDiff:N2}\n" +
                 $"Existing Due    : Rs {existingDue:N2}\n" +
                 $"Total Payable   : Rs {totalPayable:N2}\n" +

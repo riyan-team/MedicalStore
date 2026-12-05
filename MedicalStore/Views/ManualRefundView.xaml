@@ -134,16 +134,17 @@
                 </Grid>
             </Border>
 
-            <!-- Refund & Replacement: side-by-side, equal columns, horizontal scroll per panel -->
+            <!-- Refund items above replacement items: each grid gets the full width, so every
+                 column fits on a 1366 x 768 screen without scrolling sideways -->
             <Grid Grid.Row="2" Margin="0,0,0,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" MinWidth="340"/>
-                    <ColumnDefinition Width="14"/>
-                    <ColumnDefinition Width="*" MinWidth="340"/>
-                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="14"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
 
-                <!-- Left: Refund Items -->
-                <Border Grid.Column="0" Background="White" CornerRadius="12" Padding="20">
+                <!-- Top: Refund Items -->
+                <Border Grid.Row="0" Background="White" CornerRadius="12" Padding="20">
                     <Border.Effect>
                         <DropShadowEffect ShadowDepth="1" BlurRadius="6" Opacity="0.06"/>
                     </Border.Effect>
@@ -157,7 +158,7 @@
                                 </StackPanel>
                                 <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center"
                                            FontSize="11" Foreground="#BF360C"
-                                           Text="Search replacement in the right panel"/>
+                                           Text="Add replacements in the panel below"/>
                             </Grid>
                         </Border>
 
@@ -169,18 +170,18 @@
                                   ScrollViewer.VerticalScrollBarVisibility="Auto">
                             <DataGrid.Columns>
                                 <!-- Product Name -->
-                                <DataGridTextColumn Header="Product"     Binding="{Binding ProductName}"                    Width="Auto"   />
+                                <DataGridTextColumn Header="Product"     Binding="{Binding ProductName}"                    Width="*" MinWidth="160"/>
                                 <!-- Price -->
-                                <DataGridTextColumn Header="Unit Price"  Binding="{Binding UnitPrice,  Converter={StaticResource CurrencyConverter}}" Width="Auto" />
+                                <DataGridTextColumn Header="Unit Price"  Binding="{Binding UnitPrice,  Converter={StaticResource CurrencyConverter}}" Width="110" />
                                 <!-- Qty -->
-                                <DataGridTextColumn Header="Qty"         Binding="{Binding Quantity}"                       Width="Auto"  />
+                                <DataGridTextColumn Header="Qty"         Binding="{Binding Quantity}"                       Width="70"  />
                                 <!-- Discount -->
-                                <DataGridTextColumn Header="Discount"    Binding="{Binding Discount,   Converter={StaticResource CurrencyConverter}}" Width="Auto" />
+                                <DataGridTextColumn Header="Discount"    Binding="{Binding Discount,   Converter={StaticResource CurrencyConverter}}" Width="100" />
                                 <!-- Net Refund -->
-                                <DataGridTextColumn Header="Net Refund"  Binding="{Binding NetRefund,  Converter={StaticResource CurrencyConverter}}" Width="Auto" 
+                                <DataGridTextColumn Header="Net Refund"  Binding="{Binding NetRefund,  Converter={StaticResource CurrencyConverter}}" Width="120" 
                                                     Foreground="{StaticResource DangerBrush}"/>
                                 <!-- Remove: styled red circle badge, always visible -->
-                                <DataGridTemplateColumn Width="Auto">
+                                <DataGridTemplateColumn Width="56">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <Border Width="30" Height="30" CornerRadius="15"
@@ -203,8 +204,8 @@
 
 
 
-                <!-- Right: Replacement Items -->
-                <Border Grid.Column="2" Background="White" CornerRadius="12" Padding="20">
+                <!-- Below: Replacement Items -->
+                <Border Grid.Row="2" Background="White" CornerRadius="12" Padding="20">
                     <Border.Effect>
                         <DropShadowEffect ShadowDepth="1" BlurRadius="6" Opacity="0.06"/>
                     </Border.Effect>
@@ -313,7 +314,7 @@
                             </DataGrid.RowStyle>
                             <DataGrid.Columns>
                                 <!-- Product Name -->
-                                <DataGridTemplateColumn Header="Replacement Product" Width="Auto" >
+                                <DataGridTemplateColumn Header="Replacement Product" Width="*" MinWidth="180">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <StackPanel Margin="2,3" VerticalAlignment="Center">
@@ -340,7 +341,7 @@
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
                                 <!-- Editable Qty with +/- buttons -->
-                                <DataGridTemplateColumn Header="Qty" Width="Auto">
+                                <DataGridTemplateColumn Header="Qty" Width="120">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -358,12 +359,12 @@
                                 </DataGridTemplateColumn>
                                 <!-- Price -->
                                 <DataGridTextColumn Header="Unit Price" Binding="{Binding UnitPrice, StringFormat='Rs {0:N2}'}"
-                                                    Width="Auto"  IsReadOnly="True"/>
+                                                    Width="110"  IsReadOnly="True"/>
                                 <!-- Total -->
                                 <DataGridTextColumn Header="Total" Binding="{Binding Total, StringFormat='Rs {0:N2}'}"
-                                                    Width="Auto"  IsReadOnly="True"/>
+                                                    Width="110"  IsReadOnly="True"/>
                                 <!-- Stock badge -->
-                                <DataGridTemplateColumn Header="Stock" Width="Auto">
+                                <DataGridTemplateColumn Header="Stock" Width="80">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <Border CornerRadius="4" Padding="5,2" Margin="2" VerticalAlignment="Center">
@@ -395,7 +396,7 @@
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
                                 <!-- Remove: styled red circle badge, always visible -->
-                                <DataGridTemplateColumn Width="Auto">
+                                <DataGridTemplateColumn Width="56">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <Border Width="30" Height="30" CornerRadius="15"
@@ -440,7 +441,8 @@
                         <TextBlock Text="Original Invoice No. (Optional)" FontSize="12" FontWeight="SemiBold"
                                    Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,6"/>
                         <TextBox x:Name="txtOriginalInvoice" Style="{StaticResource ModernTextBox}"
-                                 Tag="Enter invoice no if available..." Height="38" Margin="0,0,0,14"/>
+                                 Tag="Enter invoice no if available..." Height="38" Margin="0,0,0,14"
+                                 TextChanged="txtOriginalInvoice_TextChanged"/>
 
                         <!-- Notes -->
                         <TextBlock Text="Refund Notes" FontSize="12" FontWeight="SemiBold"
@@ -462,6 +464,8 @@
                                        HorizontalAlignment="Right" FontSize="13" FontWeight="SemiBold"
                                        Foreground="#43A047"/>
                         </Grid>
+                        <TextBlock x:Name="lblReturnedTax" Visibility="Collapsed" HorizontalAlignment="Right"
+                                   FontSize="11" Margin="0,-3,0,5" Foreground="{StaticResource TextSecondaryBrush}"/>
                         <!-- Replacement Value -->
                         <Grid Margin="0,0,0,5">
                             <TextBlock Text="Replacement Value:" FontSize="13"/>
@@ -469,6 +473,8 @@
                                        HorizontalAlignment="Right" FontSize="13" FontWeight="SemiBold"
                                        Foreground="#1A73E8"/>
                         </Grid>
+                        <TextBlock x:Name="lblReplacementTax" Visibility="Collapsed" HorizontalAlignment="Right"
+                                   FontSize="11" Margin="0,-3,0,5" Foreground="{StaticResource TextSecondaryBrush}"/>
                         <!-- Net Difference -->
                         <Grid Margin="0,0,0,4">
                             <TextBlock Text="Net Difference (Rep Ref):" FontSize="11"
